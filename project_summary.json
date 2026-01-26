@@ -1,0 +1,142 @@
+{
+  "project_name": "AI Data Science Employee (AI DS Agent)",
+  "goal": "Production-grade data quality validation and auto-cleaning system that automates data reliability engineering tasks",
+  "version_breakdown": {
+    "v0.1": {
+      "name": "Data Profiler",
+      "purpose": "Professional dataset understanding and description",
+      "features": [
+        "Dataset shape and schema analysis",
+        "Summary statistics generation",
+        "Structural understanding (data types, missing values, distributions)",
+        "Professional analysis reports using local LLM (Ollama/Llama3)",
+        "Grounded analysis (no hallucinations)",
+        "Real data inspection using pandas profiling"
+      ]
+    },
+    "v0.2": {
+      "name": "Quality Gatekeeper",
+      "purpose": "Deterministic data quality detection and scoring",
+      "features": [
+        "Missing value detection (critical/high/moderate thresholds)",
+        "Duplicate row detection (1% threshold)",
+        "Constant column detection",
+        "Mixed-type column detection",
+        "High-cardinality categorical detection",
+        "Likely identifier detection (uniqueness >90%)",
+        "Deterministic quality scoring (0-100 scale)",
+        "Verdict engine (Analysis-Ready / Usable But Clean First / Not Analysis-Ready)",
+        "Historical dataset comparison",
+        "Quality trend detection",
+        "Persistent memory using Mem0 + Qdrant"
+      ]
+    },
+    "v0.3": {
+      "name": "Auto Remediation Engine",
+      "purpose": "Safe, automated data cleaning with advanced rules",
+      "features": [
+        "Duplicate row removal",
+        "Constant column dropping",
+        "High-missing column dropping (>30%)",
+        "Moderate missing value imputation (median/mode)",
+        "Mixed-type resolution (coerce to numeric if >80% numeric)",
+        "Identifier exclusion (flag, keep in dataset)",
+        "High-cardinality flagging (no auto-drop by default)",
+        "IQR outlier handling (configurable multiplier, default 1.5)",
+        "Text normalization (strip whitespace + lowercase)",
+        "Invalid numeric range fixes (set out-of-range to NaN)",
+        "Three cleaning modes: conservative, standard, aggressive",
+        "Complete audit trail with before/after quality scores"
+      ]
+    }
+  },
+  "core_detection_features": [
+    "Missing data detection (50%+/30-50%/10-30% thresholds)",
+    "Duplicate row detection",
+    "Constant and near-constant column detection",
+    "Mixed-type column detection",
+    "High-cardinality categorical detection",
+    "Likely identifier detection",
+    "Outlier detection (IQR method)",
+    "Text noise detection (whitespace, case inconsistencies)",
+    "Invalid numeric range detection"
+  ],
+  "auto_cleaning_features": [
+    "Duplicate row removal",
+    "Constant column dropping",
+    "High-missing column dropping (if severity HIGH/CRITICAL)",
+    "Missing value imputation (median for numeric, mode for categorical)",
+    "Mixed-type coercion to numeric (if >80% numeric-like)",
+    "Identifier exclusion (flagged, not dropped)",
+    "High-cardinality flagging (no auto-drop in standard mode)"
+  ],
+  "advanced_rules": [
+    {
+      "name": "IQR Outlier Handling",
+      "description": "Removes outliers using Interquartile Range method (Q1 - 1.5*IQR to Q3 + 1.5*IQR)",
+      "configurable": true,
+      "multiplier_default": 1.5,
+      "applies_to": "Numeric columns only, severity HIGH/CRITICAL"
+    },
+    {
+      "name": "Text Normalization",
+      "description": "Strips leading/trailing whitespace and converts to lowercase",
+      "applies_to": "Object/string columns",
+      "tracks_changes": true
+    },
+    {
+      "name": "Invalid Numeric Range Fixes",
+      "description": "Sets out-of-range numeric values to NaN (preserves data structure)",
+      "configurable": true,
+      "smart_defaults": {
+        "age": {
+          "min": 0,
+          "max": 120
+        },
+        "price": {
+          "min": 0,
+          "max": null
+        }
+      }
+    }
+  ],
+  "design_philosophy": {
+    "deterministic": "All quality metrics are mathematically computed. Same input always produces same output.",
+    "llm_only_for_explanation": "Language models generate human-readable explanations, never make decisions.",
+    "conservative_cleaning": "Only applies transformations with clear safety guarantees. No data loss without logging.",
+    "complete_audit_trail": "Every cleaning operation is recorded with before/after metrics.",
+    "modular_architecture": "Versioned evolution with isolated components. Easy to extend and test."
+  },
+  "current_file_structure": {
+    "root": "DS_agent/",
+    "v0.1": "ds_agent_v0.1/ - Data Profiler",
+    "v0.2": "ds_agent_v0.2/ - Quality Gatekeeper (agents/, llm/, memory/, reports/)",
+    "v0.3": "ds_agent_v0.3/ - Auto Remediation Engine (v0_3/ cleaning modules)",
+    "datasets": "datasets/ - Sample datasets for testing"
+  },
+  "current_status": {
+    "version": "0.3",
+    "status": "Production-Ready",
+    "stability": "Stable",
+    "testing": "Validated on real datasets",
+    "documentation": "Complete",
+    "integration": "v0.3 works with v0.2 components"
+  },
+  "next_steps": [
+    "v0.4: Automated EDA Agent (exploratory data analysis, visualizations)",
+    "v0.5: Schema Enforcement (validation against templates, constraint checking)",
+    "v0.6: Data Drift Monitoring (statistical drift detection, distribution comparison)",
+    "v0.7: API-Based Pipeline (RESTful endpoints, web interface, dashboard)",
+    "v0.8+: Advanced features (custom rules, ML-based anomaly detection, warehouse integration)"
+  ],
+  "key_metrics": {
+    "quality_score_range": "0-100",
+    "typical_improvement": "+10 to +30 points after cleaning",
+    "stress_test_improvement": "70.6 → 90.2 (+19.6 points)",
+    "supported_formats": "CSV (with plans for Parquet, JSON, Excel)",
+    "memory_storage": "Mem0 + Qdrant (local file-based)",
+    "llm_backend": "Ollama (local, Llama3 for explanations, nomic-embed-text for embeddings)"
+  },
+  "timestamp": "2026-01-26T16:39:50.654460",
+  "label": "AI Data Science Employee — Full Project Context"
+}
