@@ -1,5 +1,5 @@
 """
-AI Data Science Employee v0.3 - Cleaning Rules
+AI Data Science Employee v0.3 - Cleaning Rules (Advanced)
 Deterministic, safe data cleaning operations
 CRITICAL: All operations are traceable and reversible in concept
 """
@@ -13,6 +13,8 @@ class CleaningRules:
     Pure deterministic cleaning operations
     PHILOSOPHY: Safe transformations only, no domain guessing
     """
+    
+    # ==================== EXISTING RULES (UNCHANGED) ====================
     
     @staticmethod
     def handle_duplicates(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict]:
@@ -188,3 +190,204 @@ class CleaningRules:
         }
         
         return action
+    
+    # ==================== NEW ADVANCED RULES ====================
+    
+    @staticmethod
+    def handle_outliers_iqr(df: pd.DataFrame, column: str, 
+                           iqr_multiplier: float = 1.5) -> Tuple[pd.DataFrame, Dict]:
+        """
+        Remove outliers using IQR method (Interquartile Range)
+        Safe, deterministic statistical method
+        
+        Args:
+            df: DataFrame to clean
+            column: Numeric column name
+            iqr_multiplier: Sensitivity (default 1.5 = standard, 3.0 = very conservative)
+        
+        Returns: (cleaned_df, action_log)
+        """
+        if column not in df.columns:
+            return df, {
+                'action_type': 'SKIP_OUTLIER',
+                'column': column,
+                'description': f"Skipped '{column}' (column not found)"
+            }
+        
+        # Must be numeric
+        if df[column].dtype not in ['int64', 'float64']:
+            return df, {
+                'action_type': 'SKIP_OUTLIER',
+                'column': column,
+                'description': f"Skipped '{column}' (not numeric)"
+            }
+        
+        # Calculate IQR bounds
+        Q1 = df[column].quantile(0.25)
+        Q3 = df[column].quantile(0.75)
+        IQR = Q3 - Q1
+        
+        lower_bound = Q1 - iqr_multiplier * IQR
+        upper_bound = Q3 + iqr_multiplier * IQR
+        
+        # Count outliers
+        outliers_mask = (df[column] < lower_bound) | (df[column] > upper_bound)
+        outliers_count = outliers_mask.sum()
+        
+        if outliers_count == 0:
+            return df, {
+                'action_type': 'SKIP_OUTLIER',
+                'column': column,
+                'description': f"No outliers detected in '{column}'"
+            }
+        
+        # Remove outlier rows
+        df_cleaned = df[~outliers_mask].copy()
+        rows_removed = len(df) - len(df_cleaned)
+        
+        action = {
+            'action_type': 'REMOVE_OUTLIERS_IQR',
+            'column': column,
+            'rows_removed': rows_removed,
+            'outliers_count': int(outliers_count),
+            'lower_bound': float(lower_bound),
+            'upper_bound': float(upper_bound),
+            'iqr_multiplier': iqr_multiplier,
+            'description': f"Removed {rows_removed} rows with outliers in '{column}' (IQR bounds: {lower_bound:.2f} to {upper_bound:.2f})"
+        }
+        
+        return df_cleaned, action
+    
+    @staticmethod
+    def handle_text_normalization(df: pd.DataFrame, column: str) -> Tuple[pd.DataFrame, Dict]:
+        """
+        Normalize text columns: strip whitespace + lowercase
+        Safe operation, no data loss
+        
+        Args:
+            df: DataFrame to clean
+            column: Text column name
+        
+        Returns: (cleaned_df, action_log)
+        """
+        if column not in df.columns:
+            return df, {
+                'action_type': 'SKIP_TEXT_NORM',
+                'column': column,
+                'description': f"Skipped '{column}' (column not found)"
+            }
+        
+        # Must be text/object type
+        if df[column].dtype not in ['object', 'string']:
+            return df, {
+                'action_type': 'SKIP_TEXT_NORM',
+                'column': column,
+                'description': f"Skipped '{column}' (not text type)"
+            }
+        
+        df_cleaned = df.copy()
+        
+        # Count values that will change
+        original_values = df_cleaned[column].dropna().astype(str)
+        normalized_values = original_values.str.strip().str.lower()
+        changes_count = (original_values != normalized_values).sum()
+        
+        if changes_count == 0:
+            return df, {
+                'action_type': 'SKIP_TEXT_NORM',
+                'column': column,
+                'description': f"No normalization needed in '{column}'"
+            }
+        
+        # Apply normalization
+        df_cleaned[column] = df_cleaned[column].astype(str).str.strip().str.lower()
+        
+        action = {
+            'action_type': 'NORMALIZE_TEXT',
+            'column': column,
+            'values_normalized': int(changes_count),
+            'description': f"Normalized {changes_count} text values in '{column}' (strip + lowercase)"
+        }
+        
+        return df_cleaned, action
+    
+    @staticmethod
+    def handle_invalid_numeric_range(df: pd.DataFrame, column: str,
+                                     min_valid: float = None, 
+                                     max_valid: float = None) -> Tuple[pd.DataFrame, Dict]:
+        """
+        Set out-of-range numeric values to NaN
+        Safe operation: marks invalid data without deletion
+        
+        Args:
+            df: DataFrame to clean
+            column: Numeric column name
+            min_valid: Minimum valid value (None = no lower bound)
+            max_valid: Maximum valid value (None = no upper bound)
+        
+        Returns: (cleaned_df, action_log)
+        """
+        if column not in df.columns:
+            return df, {
+                'action_type': 'SKIP_RANGE',
+                'column': column,
+                'description': f"Skipped '{column}' (column not found)"
+            }
+        
+        # Must be numeric
+        if df[column].dtype not in ['int64', 'float64']:
+            return df, {
+                'action_type': 'SKIP_RANGE',
+                'column': column,
+                'description': f"Skipped '{column}' (not numeric)"
+            }
+        
+        if min_valid is None and max_valid is None:
+            return df, {
+                'action_type': 'SKIP_RANGE',
+                'column': column,
+                'description': f"Skipped '{column}' (no range specified)"
+            }
+        
+        df_cleaned = df.copy()
+        
+        # Build mask for invalid values
+        invalid_mask = pd.Series(False, index=df.index)
+        
+        if min_valid is not None:
+            invalid_mask |= (df_cleaned[column] < min_valid)
+        
+        if max_valid is not None:
+            invalid_mask |= (df_cleaned[column] > max_valid)
+        
+        invalid_count = invalid_mask.sum()
+        
+        if invalid_count == 0:
+            return df, {
+                'action_type': 'SKIP_RANGE',
+                'column': column,
+                'description': f"No out-of-range values in '{column}'"
+            }
+        
+        # Set invalid values to NaN
+        df_cleaned.loc[invalid_mask, column] = np.nan
+        
+        range_str = ""
+        if min_valid is not None and max_valid is not None:
+            range_str = f"{min_valid} to {max_valid}"
+        elif min_valid is not None:
+            range_str = f">= {min_valid}"
+        else:
+            range_str = f"<= {max_valid}"
+        
+        action = {
+            'action_type': 'FIX_INVALID_RANGE',
+            'column': column,
+            'values_set_to_nan': int(invalid_count),
+            'valid_range': range_str,
+            'min_valid': min_valid,
+            'max_valid': max_valid,
+            'description': f"Set {invalid_count} out-of-range values in '{column}' to NaN (valid range: {range_str})"
+        }
+        
+        return df_cleaned, action

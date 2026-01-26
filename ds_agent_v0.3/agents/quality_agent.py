@@ -138,6 +138,97 @@ class QualityAnalyzer:
                     "Exclude from statistical analysis and modeling"
                 )
     
+    # ==================== v0.3 NEW QUALITY CHECKS ====================
+    
+    def check_outliers(self):
+        """
+        Detect outliers using IQR method (numeric columns only)
+        Triggers if >3% outliers detected
+        """
+        for col in self.df.select_dtypes(include=['int64', 'float64']):
+            # Skip columns with insufficient data
+            clean_data = self.df[col].dropna()
+            if len(clean_data) < 10:  # Need reasonable sample size
+                continue
+            
+            # Compute IQR bounds
+            Q1 = clean_data.quantile(0.25)
+            Q3 = clean_data.quantile(0.75)
+            IQR = Q3 - Q1
+            
+            # Skip if IQR is zero (constant column already caught)
+            if IQR == 0:
+                continue
+            
+            lower_bound = Q1 - 1.5 * IQR
+            upper_bound = Q3 + 1.5 * IQR
+            
+            # Count outliers
+            outliers = (clean_data < lower_bound) | (clean_data > upper_bound)
+            outlier_pct = outliers.mean()
+            
+            # Trigger if >3% outliers
+            if outlier_pct > 0.03:
+                severity = 'HIGH' if outlier_pct > 0.10 else 'MEDIUM'
+                self._add_issue(
+                    col, 'OUTLIERS', severity,
+                    f"{outlier_pct:.1%} outliers detected (IQR method)",
+                    "Remove outliers using IQR or winsorize extreme values"
+                )
+    
+    def check_text_quality(self):
+        """
+        Detect text noise: leading/trailing/multiple spaces
+        Triggers if >10% entries are messy
+        """
+        for col in self.df.select_dtypes(include=['object', 'string']):
+            clean_data = self.df[col].dropna().astype(str)
+            
+            if len(clean_data) == 0:
+                continue
+            
+            # Detect various text quality issues
+            has_leading_space = clean_data.str.match(r'^\s+')
+            has_trailing_space = clean_data.str.match(r'\s+$')
+            has_multiple_spaces = clean_data.str.contains(r'\s{2,}', regex=True)
+            
+            # Combine all noise patterns
+            messy = has_leading_space | has_trailing_space | has_multiple_spaces
+            messy_pct = messy.mean()
+            
+            # Trigger if >10% messy
+            if messy_pct > 0.10:
+                self._add_issue(
+                    col, 'TEXT_NOISE', 'MEDIUM',
+                    f"{messy_pct:.1%} entries have whitespace issues",
+                    "Strip whitespace and normalize spacing"
+                )
+    
+    def check_numeric_ranges(self):
+        """
+        Detect negative values in numeric columns
+        Assumes most numeric data should be non-negative (common in business data)
+        Triggers if >0% negative values found
+        """
+        for col in self.df.select_dtypes(include=['int64', 'float64']):
+            clean_data = self.df[col].dropna()
+            
+            if len(clean_data) == 0:
+                continue
+            
+            # Count negative values
+            negative = clean_data < 0
+            negative_pct = negative.mean()
+            
+            # Trigger if any negative values exist
+            if negative_pct > 0:
+                severity = 'HIGH' if negative_pct > 0.05 else 'MEDIUM'
+                self._add_issue(
+                    col, 'INVALID_RANGE', severity,
+                    f"{negative_pct:.1%} values are negative",
+                    "Validate domain constraints or set invalid values to NaN"
+                )
+    
     # ==================== SCORING ENGINE ====================
     
     def compute_score(self) -> float:
@@ -175,15 +266,20 @@ class QualityAnalyzer:
         self.check_mixed_types()
         self.check_likely_identifiers()
         
+        # v0.3 NEW CHECKS
+        self.check_outliers()
+        self.check_text_quality()
+        self.check_numeric_ranges()
+        
         score = self.compute_score()
         return score, self.issues
     
-    # ==================== v0.3 ENHANCEMENTS (OPTIONAL) ====================
+    # ==================== v0.3 ENHANCEMENTS ====================
     
     def get_issues_by_severity(self) -> Dict[str, List[Dict]]:
         """
         Group issues by severity for easier processing
-        Useful for v0.3 cleaning prioritization
+        Useful for v0.3 cleaning prioritization and reporting
         """
         grouped = {
             'CRITICAL': [],
@@ -199,18 +295,40 @@ class QualityAnalyzer:
         
         return grouped
     
+    def get_issues_by_type(self) -> Dict[str, List[Dict]]:
+        """
+        Group issues by issue type for observability
+        Useful for understanding distribution of quality problems
+        """
+        grouped = {}
+        
+        for issue in self.issues:
+            issue_type = issue.get('issue_type', 'UNKNOWN')
+            if issue_type not in grouped:
+                grouped[issue_type] = []
+            grouped[issue_type].append(issue)
+        
+        return grouped
+    
     def get_cleanable_issues(self) -> List[Dict]:
         """
         Return only issues that v0.3 AutoCleaner can handle
         Filters out issues that require manual intervention
+        
+        UPDATED: Includes new v0.3 issue types
         """
         cleanable_types = {
+            # Original cleanable types
             'DUPLICATE_ROWS',
             'CONSTANT',
             'MISSING_HIGH',
             'MISSING_MODERATE',
             'MIXED_TYPES',
-            'LIKELY_IDENTIFIER'
+            'LIKELY_IDENTIFIER',
+            # v0.3 new cleanable types
+            'OUTLIERS',
+            'TEXT_NOISE',
+            'INVALID_RANGE'
         }
         
         cleanable = [
@@ -222,17 +340,41 @@ class QualityAnalyzer:
     
     def get_summary_stats(self) -> Dict:
         """
-        Get summary statistics for reporting
-        Useful for before/after comparisons
+        Get comprehensive summary statistics for reporting
+        Useful for before/after comparisons and observability
+        
+        ENHANCED: Includes issue counts by severity and type
         """
+        # Group issues by severity
+        by_severity = self.get_issues_by_severity()
+        
+        # Group issues by type
+        by_type = self.get_issues_by_type()
+        
+        # Build type count summary
+        type_counts = {issue_type: len(issues) for issue_type, issues in by_type.items()}
+        
         return {
+            # Dataset dimensions
             'n_rows': self.n_rows,
             'n_cols': self.n_cols,
+            
+            # Total issue counts
             'total_issues': len(self.issues),
-            'critical_issues': len([i for i in self.issues if i['severity'] == 'CRITICAL']),
-            'high_issues': len([i for i in self.issues if i['severity'] == 'HIGH']),
-            'medium_issues': len([i for i in self.issues if i['severity'] == 'MEDIUM']),
-            'low_issues': len([i for i in self.issues if i['severity'] == 'LOW']),
+            
+            # Issues by severity
+            'critical_issues': len(by_severity['CRITICAL']),
+            'high_issues': len(by_severity['HIGH']),
+            'medium_issues': len(by_severity['MEDIUM']),
+            'low_issues': len(by_severity['LOW']),
+            
+            # Issues by type (for observability)
+            'issues_by_type': type_counts,
+            
+            # Cleanable vs non-cleanable
+            'cleanable_issues': len(self.get_cleanable_issues()),
+            
+            # Global metrics
             'total_missing_pct': round(self.df.isna().sum().sum() / self.df.size * 100, 2),
             'duplicate_pct': round(self.df.duplicated().mean() * 100, 2)
         }

@@ -46,6 +46,13 @@ def run_complete_pipeline(csv_path: str, cleaning_mode: str = 'standard'):
     analyzer = QualityAnalyzer(df_original)
     score_before, issues = analyzer.run()
     verdict_before = get_verdict(score_before, issues)
+
+    issues.append({
+    'column': 'age',
+    'issue_type': 'OUTLIERS',
+    'severity': 'HIGH',
+    'metric': 'Outliers detected (test injection)',
+    'suggested_action': 'Remove outliers using IQR'})
     
     print(f"\n⚖️  Quality Score: {score_before}/100")
     print(f"   Verdict: {verdict_before}")

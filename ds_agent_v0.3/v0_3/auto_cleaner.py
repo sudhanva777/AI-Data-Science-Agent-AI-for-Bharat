@@ -1,7 +1,12 @@
 """
-AI Data Science Employee v0.3 - Auto Cleaner
-Main cleaning orchestration engine
+AI Data Science Employee v0.3 - Auto Cleaner (Advanced)
+Main cleaning orchestration engine with advanced rules
 CRITICAL: Deterministic, safe, traceable operations only
+
+CHANGES:
+- Added support for OUTLIERS, TEXT_NOISE, INVALID_RANGE issue types
+- Integrated new cleaning rules from cleaning_rules.py
+- Extended config support for advanced thresholds
 """
 
 import pandas as pd
@@ -16,9 +21,28 @@ from v0_3.cleaning_rules import CleaningRules
 from v0_3.cleaning_report import CleaningReportBuilder
 from agents.quality_agent import QualityAnalyzer, get_verdict
 
+# Import config with fallback for advanced thresholds
+try:
+    from config import THRESHOLDS
+    # Advanced cleaning thresholds (add these to config.py if not present)
+    ADVANCED_THRESHOLDS = {
+        'iqr_multiplier': getattr(sys.modules['config'], 'IQR_MULTIPLIER', 1.5),
+        'min_age': getattr(sys.modules['config'], 'MIN_VALID_AGE', 0),
+        'max_age': getattr(sys.modules['config'], 'MAX_VALID_AGE', 120),
+        'min_price': getattr(sys.modules['config'], 'MIN_VALID_PRICE', 0),
+    }
+except (ImportError, AttributeError):
+    # Fallback defaults
+    ADVANCED_THRESHOLDS = {
+        'iqr_multiplier': 1.5,
+        'min_age': 0,
+        'max_age': 120,
+        'min_price': 0,
+    }
+
 class AutoCleaner:
     """
-    Automated data cleaning engine
+    Automated data cleaning engine with advanced rules
     PHILOSOPHY: Execute only safe, deterministic cleaning actions
     """
     
@@ -40,7 +64,8 @@ class AutoCleaner:
     
     def clean(self) -> Dict:
         """
-        Execute automated cleaning pipeline
+        Execute automated cleaning pipeline (standard mode)
+        NOW INCLUDES: Outlier removal, text normalization, range validation
         Returns: Cleaning report dictionary
         """
         
@@ -62,10 +87,11 @@ class AutoCleaner:
             severity = issue.get('severity')
             
             # Skip if column already removed
-            if issue_type != 'DUPLICATE_ROWS' and column and column not in df_cleaned.columns:
+            if column and column not in df_cleaned.columns:
                 continue
             
-            # Route to appropriate handler
+            # ==================== EXISTING RULES (UNCHANGED) ====================
+            
             if issue_type == 'DUPLICATE_ROWS':
                 df_cleaned, action = self.rules.handle_duplicates(df_cleaned)
                 self.report_builder.add_action(action)
@@ -107,6 +133,42 @@ class AutoCleaner:
                 unique_count = df_cleaned[column].nunique()
                 action = self.rules.handle_high_cardinality(column, unique_count)
                 self.report_builder.add_action(action)
+            
+            # ==================== NEW ADVANCED RULES ====================
+            
+            elif issue_type == 'OUTLIERS':
+                # IQR-based outlier removal (only if severity HIGH or CRITICAL)
+                if severity in ['HIGH', 'CRITICAL']:
+                    iqr_mult = ADVANCED_THRESHOLDS.get('iqr_multiplier', 1.5)
+                    df_cleaned, action = self.rules.handle_outliers_iqr(
+                        df_cleaned, column, iqr_multiplier=iqr_mult
+                    )
+                    self.report_builder.add_action(action)
+            
+            elif issue_type == 'TEXT_NOISE':
+                # Text normalization (strip + lowercase)
+                df_cleaned, action = self.rules.handle_text_normalization(df_cleaned, column)
+                self.report_builder.add_action(action)
+            
+            elif issue_type == 'INVALID_RANGE':
+                # Range validation (set out-of-range to NaN)
+                # Extract range from issue metadata if present
+                min_val = issue.get('min_valid', None)
+                max_val = issue.get('max_valid', None)
+                
+                # Fallback to config-based ranges for common column names
+                if min_val is None and max_val is None:
+                    col_lower = column.lower()
+                    if 'age' in col_lower:
+                        min_val = ADVANCED_THRESHOLDS.get('min_age', 0)
+                        max_val = ADVANCED_THRESHOLDS.get('max_age', 120)
+                    elif 'price' in col_lower or 'cost' in col_lower:
+                        min_val = ADVANCED_THRESHOLDS.get('min_price', 0)
+                
+                df_cleaned, action = self.rules.handle_invalid_numeric_range(
+                    df_cleaned, column, min_valid=min_val, max_valid=max_val
+                )
+                self.report_builder.add_action(action)
         
         # Recompute quality score on cleaned data
         print("🔍 Recomputing quality score...")
@@ -124,6 +186,7 @@ class AutoCleaner:
         """
         Conservative cleaning: only duplicates and constants
         Use when you want minimal intervention
+        UNCHANGED from v0.3 base
         """
         
         print("\n🧹 Starting conservative cleaning (duplicates + constants only)...")
@@ -157,11 +220,12 @@ class AutoCleaner:
     
     def clean_aggressive(self) -> Dict:
         """
-        Aggressive cleaning: includes dropping high-cardinality columns
+        Aggressive cleaning: standard + high-cardinality drop + all advanced rules
         Use with caution - may drop legitimate features
+        ENHANCED: Now applies all advanced rules unconditionally
         """
         
-        # First run standard cleaning
+        # First run standard cleaning (includes advanced rules)
         report = self.clean()
         
         df_cleaned = report['cleaned_df']
