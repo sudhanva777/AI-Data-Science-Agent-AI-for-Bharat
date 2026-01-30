@@ -80,3 +80,12 @@ REPORT_CONFIG = {
     'export_json': True,            # Enable JSON export
     'export_csv': True,             # Enable CSV export
 }
+
+# ==================== ADVANCED CLEANING THRESHOLDS ====================
+
+IQR_MULTIPLIER = 1.5
+
+MIN_VALID_AGE = 0
+MAX_VALID_AGE = 120
+
+MIN_VALID_PRICE = 0
