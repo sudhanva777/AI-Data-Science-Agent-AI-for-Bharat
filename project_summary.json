@@ -48,23 +48,6 @@
         "Three cleaning modes: conservative, standard, aggressive",
         "Complete audit trail with before/after quality scores"
       ]
-    },
-    "v0.4": {
-      "name": "Human-like Automated EDA Agent",
-      "purpose": "Comprehensive exploratory data analysis with LLM-powered insights",
-      "status": "Production-Ready",
-      "features": [
-        "Business context understanding and feature prioritization",
-        "Univariate analysis (distributions, outliers, normality tests)",
-        "Bivariate analysis (correlations, ANOVA, chi-square, effect sizes)",
-        "Multivariate analysis (PCA, K-means clustering)",
-        "Time series analysis (temporal patterns)",
-        "LLM-powered hypothesis generation (Ollama/llama3:8b)",
-        "Natural language insight narration",
-        "Context-aware insight prioritization",
-        "Data quality guardrails (leakage detection, bias alerts)",
-        "Comprehensive JSON reports with 11-step pipeline"
-      ]
     }
   },
   "core_detection_features": [
@@ -126,14 +109,13 @@
   },
   "current_file_structure": {
     "root": "DS_agent/",
-    "v0.1": "ds_agent_v0_1/ - Data Profiler",
-    "v0.2": "ds_agent_v0_2/ - Quality Gatekeeper (agents/, llm/, memory/, reports/)",
+    "v0.1": "ds_agent_v0.1/ - Data Profiler",
+    "v0.2": "ds_agent_v0.2/ - Quality Gatekeeper (agents/, llm/, memory/, reports/)",
     "v0.3": "ds_agent_v0.3/ - Auto Remediation Engine (v0_3/ cleaning modules)",
-    "v0.4": "ds_agent_v0_4/ - Automated EDA Agent (modules/v0_4_eda_agent/)",
     "datasets": "datasets/ - Sample datasets for testing"
   },
   "current_status": {
-    "version": "0.4",
+    "version": "0.3",
     "status": "Production-Ready",
     "stability": "Stable",
     "testing": "Validated on real datasets",
@@ -141,8 +123,9 @@
     "integration": "v0.3 works with v0.2 components"
   },
   "next_steps": [
-    "v0.5: Automated Feature Engineering (feature importance, transformations)",
-    "v0.6: AutoML Integration (model selection, hyperparameter optimization)",
+    "v0.4: Automated EDA Agent (exploratory data analysis, visualizations)",
+    "v0.5: Schema Enforcement (validation against templates, constraint checking)",
+    "v0.6: Data Drift Monitoring (statistical drift detection, distribution comparison)",
     "v0.7: API-Based Pipeline (RESTful endpoints, web interface, dashboard)",
     "v0.8+: Advanced features (custom rules, ML-based anomaly detection, warehouse integration)"
   ],
@@ -154,6 +137,6 @@
     "memory_storage": "Mem0 + Qdrant (local file-based)",
     "llm_backend": "Ollama (local, Llama3 for explanations, nomic-embed-text for embeddings)"
   },
-  "timestamp": "2026-01-30T20:20:55.634676",
+  "timestamp": "2026-01-30T19:44:31.493126",
   "label": "AI Data Science Employee — Full Project Context"
 }

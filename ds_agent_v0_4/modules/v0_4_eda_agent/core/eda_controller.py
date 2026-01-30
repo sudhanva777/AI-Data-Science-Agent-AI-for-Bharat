@@ -234,31 +234,41 @@ class EDAControllerAgent(BaseAgent):
         context_result: Dict
     ) -> Dict[str, AnalysisResult]:
         """Run specialized analyzers based on data characteristics"""
-
         results = {}
-
+        
+        # Time series analysis
         if self.eda_config.enable_time_series:
-
-            # Extract context safely (dict or object)
+            # Extract context safely - initialize time_col first
+            time_col = None
+            
             if isinstance(context_result, dict):
-                context_obj = context_result.get("context", {})
+                context_dict = context_result.get("context", {})
+                # Handle both dict and AnalysisContext object
+                if hasattr(context_dict, 'time_column'):
+                    time_col = context_dict.time_column
+                elif isinstance(context_dict, dict):
+                    time_col = context_dict.get("time_column")
             else:
-                context_obj = getattr(context_result, "context", {})
-
-            # Get time column safely - context_obj is an AnalysisContext object
-            time_col = getattr(context_obj, "time_column", None)
-
+                context_dict = getattr(context_result, "context", {})
+                if hasattr(context_dict, 'time_column'):
+                    time_col = context_dict.time_column
+                elif isinstance(context_dict, dict):
+                    time_col = context_dict.get("time_column")
+            
+            # Run time series analysis only if time column exists and is valid
             if time_col and time_col in data.columns:
                 self.log_info(f"  - Time series analysis on '{time_col}'")
-
                 results["time_series"] = self.timeseries_analyzer.execute(
                     data,
                     {
                         "time_column": time_col,
-                        "context": context_obj
+                        **(context_dict if isinstance(context_dict, dict) else {})
                     }
                 )
-
+            else:
+                if self.eda_config.enable_time_series:
+                    self.log_info("  - Time series analysis skipped (no valid time column)")
+        
         return results
     
     def _generate_hypotheses(
@@ -375,68 +385,15 @@ class EDAControllerAgent(BaseAgent):
     
     def _make_serializable(self, obj):
         """Convert objects to JSON-serializable format"""
-        import numpy as np
-        
-        # Handle None
-        if obj is None:
-            return None
-        
-        # Handle basic JSON-safe types
-        if isinstance(obj, (str, int, float, bool)):
-            return obj
-        
-        # Handle numpy scalar types
-        if isinstance(obj, (np.integer, np.floating)):
-            return obj.item()
-        if isinstance(obj, np.bool_):
-            return bool(obj)
-        if isinstance(obj, np.ndarray):
-            return obj.tolist()
-        
-        # Handle pandas dtypes (Int64DType, Float64DType, etc.)
-        if hasattr(obj, 'numpy_dtype'):  # pandas extension dtypes
-            return str(obj)
-        
-        # Handle pandas DataFrames and Series
-        if isinstance(obj, pd.DataFrame):
-            return obj.to_dict(orient='records')
-        if isinstance(obj, pd.Series):
-            return obj.to_dict()
-        
-        # Handle dictionaries with potentially non-JSON-safe keys
         if isinstance(obj, dict):
-            serializable_dict = {}
-            for k, v in obj.items():
-                # Convert keys to strings if they're not JSON-safe
-                if isinstance(k, (str, int, float, bool)) or k is None:
-                    safe_key = k
-                elif hasattr(k, 'numpy_dtype'):  # pandas dtype as key
-                    safe_key = str(k)
-                elif isinstance(k, (np.integer, np.floating)):
-                    safe_key = k.item()
-                else:
-                    safe_key = str(k)
-                
-                serializable_dict[safe_key] = self._make_serializable(v)
-            return serializable_dict
-        
-        # Handle lists and tuples
-        if isinstance(obj, (list, tuple)):
+            return {k: self._make_serializable(v) for k, v in obj.items()}
+        elif isinstance(obj, list):
             return [self._make_serializable(item) for item in obj]
-        
-        # Handle AnalysisResult objects
-        if isinstance(obj, AnalysisResult):
+        elif isinstance(obj, (pd.DataFrame, pd.Series)):
+            return obj.to_dict()
+        elif isinstance(obj, AnalysisResult):
+            return obj.__dict__
+        elif hasattr(obj, '__dict__'):
             return self._make_serializable(obj.__dict__)
-        
-        # Handle other objects with __dict__
-        if hasattr(obj, '__dict__'):
-            return self._make_serializable(obj.__dict__)
-        
-        # Fallback: convert to string for any other non-serializable types
-        try:
-            # Try to serialize directly (will fail if not JSON-safe)
-            import json
-            json.dumps(obj)
+        else:
             return obj
-        except (TypeError, ValueError):
-            return str(obj)
