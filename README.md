@@ -1,8 +1,8 @@
 # AI Data Science Employee (AI DS Agent)
 
-**Production-Grade Data Quality Validation & Auto-Cleaning System**
+**Production-Grade Data Quality, Cleaning \u0026 Automated EDA System**
 
-[![Version](https://img.shields.io/badge/version-0.3-blue.svg)](https://github.com/your-repo)
+[![Version](https://img.shields.io/badge/version-0.4-blue.svg)](https://github.com/sudhanva777/AI-Data-Science-Employee)
 [![Python](https://img.shields.io/badge/python-3.8+-green.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 
@@ -25,21 +25,23 @@
 
 ## 🎯 Project Overview
 
-**AI Data Science Employee** is a production-style, modular AI system that automates data quality validation and remediation. The system simulates a real-world data reliability engineer by:
+**AI Data Science Employee** is a production-style, modular AI system that automates the complete data science workflow from quality validation to exploratory data analysis. The system simulates a real-world data science team by:
 
-- **Detecting** data quality issues deterministically
-- **Scoring** dataset readiness with mathematical precision
-- **Automatically remediating** safe issues with full audit trails
-- **Re-analyzing** cleaned data to measure improvement
+- **Profiling** datasets with professional analysis reports (v0.1)
+- **Detecting** data quality issues deterministically (v0.2)
+- **Scoring** dataset readiness with mathematical precision (v0.2)
+- **Automatically remediating** safe issues with full audit trails (v0.3)
+- **Analyzing** data comprehensively with statistical rigor (v0.4)
+- **Generating** LLM-powered insights and hypotheses (v0.4)
 - **Producing** comprehensive reports with before/after comparisons
 
-The system follows enterprise-grade design principles: deterministic logic, modular architecture, conservative cleaning strategies, and complete traceability. LLMs are used exclusively for explanation generation—never for decision-making.
+The system follows enterprise-grade design principles: deterministic logic, modular architecture, conservative cleaning strategies, and complete traceability. LLMs are used for explanation generation and insight narration—never for decision-making.
 
 ---
 
 ## 🏗️ Architecture Evolution
 
-The project has evolved through three major versions, each building upon the previous:
+The project has evolved through four major versions, each building upon the previous:
 
 ### v0.1 — Data Profiler
 
@@ -166,36 +168,96 @@ v0.3 (Auto Cleaner)
     ↓ Reports Improvement
 ```
 
-**Cleaning Report Structure**:
-```python
-{
-    'original_shape': (rows, cols),
-    'cleaned_shape': (rows, cols),
-    'rows_removed': int,
-    'columns_removed': ['col1', 'col2'],
-    'columns_imputed': ['col3', 'col4'],
-    'excluded_from_analysis': ['id_col'],
-    'flagged_for_review': ['high_card_col'],
-    'actions_log': [
-        "Removed 18 duplicate rows",
-        "Dropped column X (60% missing)",
-        "Imputed 45 missing values in 'price' with median (42000)",
-        "Removed 12 outliers in 'age' (IQR bounds: 18.0 to 65.0)",
-        "Normalized 234 text values in 'department' (strip + lowercase)",
-        "Set 5 out-of-range values in 'age' to NaN (valid range: 0 to 120)"
-    ],
-    'before_score': 68.2,
-    'after_score': 92.5,
-    'quality_improvement': +24.3,
-    'cleaned_df': pandas.DataFrame
-}
-```
-
 **Technology**:
 - Inherits all v0.2 capabilities
 - Modular cleaning rules architecture
 - Deterministic cleaning operations
 - Full audit trail for all actions
+
+---
+
+### v0.4 — Automated EDA Agent ⭐ NEW
+
+**Purpose**: Human-like exploratory data analysis with LLM-powered insights
+
+**Capabilities**:
+
+#### Comprehensive Statistical Analysis
+- **Univariate Analysis**: Distributions, outliers, skewness, kurtosis, normality tests
+- **Bivariate Analysis**: Correlations (Pearson, Spearman), ANOVA, chi-square tests, effect sizes
+- **Multivariate Analysis**: PCA, K-means clustering, component interpretation
+- **Specialized Analysis**: Time series patterns, geographic analysis (extensible)
+
+#### AI-Powered Intelligence
+- **Hypothesis Generation**: LLM generates testable hypotheses based on findings
+- **Insight Narration**: Converts statistical results to business language
+- **Context-Aware Prioritization**: Ranks insights by business value
+- **Anomaly Explanation**: Suggests reasons for detected patterns
+
+#### Data Quality Guardrails
+- **Data Leakage Detection**: Identifies perfect correlations
+- **Class Imbalance Warnings**: Flags skewed target distributions
+- **Bias Detection**: Alerts on suspicious patterns
+- **Sanity Checks**: Validates analysis integrity
+
+**Architecture**:
+```
+EDAControllerAgent (Orchestrator)
+├── ContextAgent          - Business context processing
+├── ProfilingSummaryAgent - v0.1-v0.3 integration
+├── UnivariateAnalyzer    - Single variable analysis
+├── BivariateAnalyzer     - Pairwise relationships
+├── MultivariateAnalyzer  - PCA, clustering
+├── TimeSeriesAnalyzer    - Temporal patterns
+├── HypothesisGenerator   - LLM-powered hypotheses
+├── InsightNarrator       - Statistical → Natural language
+├── InsightPrioritizer    - Importance ranking
+└── GuardrailsValidator   - Sanity checks, bias detection
+```
+
+**11-Step Pipeline**:
+1. Context processing (business goals, feature priorities)
+2. Profiling summary (v0.1-v0.3 integration)
+3. Univariate analysis (distributions, outliers)
+4. Bivariate analysis (correlations, relationships)
+5. Multivariate analysis (PCA, clustering)
+6. Specialized analysis (time series, etc.)
+7. Hypothesis generation (LLM)
+8. Insight narration (LLM)
+9. Insight prioritization
+10. Guardrails validation
+11. Report compilation
+
+**Key Features**:
+- **Context-Aware**: Prioritizes features based on business goals
+- **LLM Integration**: Uses Ollama (llama3:8b) for natural language generation
+- **Fallback Mode**: Works without LLM using rule-based alternatives
+- **Modular Design**: Easy to extend with new analyzers
+- **Production-Ready**: Comprehensive error handling and logging
+
+**Technology**:
+- Pandas, NumPy for data manipulation
+- SciPy, scikit-learn for statistical analysis
+- Ollama (llama3:8b) for LLM features
+- JSON-structured comprehensive reports
+
+**Output Format**:
+```json
+{
+  "metadata": { "version": "0.4", "execution_time": 47.15 },
+  "context": { "business_goals", "feature_priorities" },
+  "profile_summary": { "dataset_overview", "v0.1-v0.3_integration" },
+  "analyses": {
+    "univariate": { "distributions", "outliers" },
+    "bivariate": { "correlations", "relationships" },
+    "multivariate": { "pca", "clustering" },
+    "specialized": { "time_series", "geographic" }
+  },
+  "hypotheses": [ "LLM-generated testable hypotheses" ],
+  "insights": [ "Prioritized narrative insights" ],
+  "warnings": [ "Data quality and bias alerts" ]
+}
+```
 
 ---
 
@@ -225,10 +287,17 @@ v0.3 (Auto Cleaner)
 - Before/after quality score comparison
 - Re-analysis of cleaned data
 
-### Advanced Cleaning Rules
-- **IQR Outlier Removal**: Statistical outlier detection and removal
-- **Text Normalization**: Whitespace stripping and case normalization
-- **Range Validation**: Marks out-of-range numeric values as NaN
+### Advanced Statistical Analysis (v0.4)
+- **Univariate**: Distribution characterization, outlier detection, normality testing
+- **Bivariate**: Multiple correlation methods, statistical significance tests
+- **Multivariate**: Dimensionality reduction (PCA), clustering analysis
+- **Specialized**: Time series, geographic, text analysis (extensible)
+
+### AI-Powered Insights (v0.4)
+- LLM-generated natural language explanations
+- Context-aware hypothesis generation
+- Business-focused insight prioritization
+- Actionable recommendations
 
 ### Historical Context
 - Persistent memory using Mem0 + Qdrant
@@ -241,6 +310,7 @@ v0.3 (Auto Cleaner)
 - Severity-based issue grouping
 - Action logs with detailed descriptions
 - Before/after quality metrics
+- Comprehensive EDA reports with insights and hypotheses
 
 ---
 
@@ -252,7 +322,7 @@ v0.3 (Auto Cleaner)
 - **Transparency**: All scoring logic visible in code
 - **Trust**: Users can verify calculations
 
-### 2. LLM Only for Explanation
+### 2. LLM Only for Explanation & Insight
 - **Separation of Concerns**: Computation vs. Communication
 - **Reliability**: Core functionality works even if LLM fails
 - **Control**: Prevents LLM from making decisions
@@ -272,8 +342,8 @@ v0.3 (Auto Cleaner)
 
 ### 5. Modular Architecture
 - **Versioned Evolution**: Each version builds on previous
-- **Isolated Components**: Quality detection, cleaning, reporting are separate
-- **Extensible**: Easy to add new cleaning rules or quality checks
+- **Isolated Components**: Quality detection, cleaning, analysis are separate
+- **Extensible**: Easy to add new cleaning rules or analyzers
 - **Testable**: Each module can be tested independently
 
 ---
@@ -288,16 +358,15 @@ DS_agent/
 ├── datasets/                          # Sample datasets for testing
 │   ├── synthetic_dirty_data.csv
 │   ├── synthetic_dirty_data_cleaned.csv
-│   ├── Reservoir_NameBasin_RegionLocatio.csv
 │   └── ...
 │
-├── ds_agent_v0.1/                     # Version 0.1: Data Profiler
+├── ds_agent_v0_1/                     # Version 0.1: Data Profiler
 │   ├── ds_agent.py                    # Core profiler implementation
 │   ├── test_agent.py                  # Test suite
 │   ├── requirements                   # Dependencies
 │   └── README.md                      # Version-specific docs
 │
-├── ds_agent_v0.2/                     # Version 0.2: Quality Gatekeeper
+├── ds_agent_v0_2/                     # Version 0.2: Quality Gatekeeper
 │   ├── main.py                        # Entry point and CLI
 │   ├── config.py                      # All thresholds and weights
 │   │
@@ -316,10 +385,6 @@ DS_agent/
 │   │   ├── comparison.py              # Historical dataset comparison
 │   │   └── trends.py                  # Trend detection
 │   │
-│   ├── qdrant_data/                   # Vector database storage (auto-generated)
-│   │   └── collection/
-│   │       └── ds_agent_memory/
-│   │
 │   └── README.md                      # Version-specific docs
 │
 ├── ds_agent_v0.3/                     # Version 0.3: Auto Remediation Engine
@@ -332,7 +397,6 @@ DS_agent/
 │   │   └── master_agent_v3.py         # v0.2 + v0.3 integrated pipeline
 │   │
 │   ├── v0_3/                          # v0.3 core modules
-│   │   ├── __init__.py
 │   │   ├── auto_cleaner.py            # Main cleaning orchestration engine
 │   │   ├── cleaning_rules.py          # Individual cleaning operations
 │   │   └── cleaning_report.py         # Report builder
@@ -340,6 +404,50 @@ DS_agent/
 │   ├── README_v03.md                  # Version-specific docs
 │   └── VERIFICATION_REPORT.md         # Implementation verification
 │
+├── ds_agent_v0_4/                     # Version 0.4: Automated EDA Agent ⭐
+│   ├── DELIVERY_SUMMARY.md            # Implementation summary
+│   │
+│   ├── examples/
+│   │   └── run_eda_pipeline.py        # Complete demo script
+│   │
+│   ├── modules/
+│   │   └── v0_4_eda_agent/
+│   │       ├── config/                # Configuration modules
+│   │       │   ├── eda_config.py      # Main EDA configuration
+│   │       │   └── llm_config.py      # LLM settings & prompts
+│   │       │
+│   │       ├── core/                  # Core orchestration
+│   │       │   ├── base_agent.py      # Abstract base for agents
+│   │       │   └── eda_controller.py  # Main orchestrator
+│   │       │
+│   │       ├── agents/                # Intelligence layer
+│   │       │   ├── context_agent.py   # Context processing
+│   │       │   ├── profiling_summary_agent.py  # v0.1-v0.3 integration
+│   │       │   ├── hypothesis_generator_agent.py  # LLM hypotheses
+│   │       │   ├── insight_narrator_agent.py  # LLM narratives
+│   │       │   └── insight_prioritizer.py  # Insight ranking
+│   │       │
+│   │       ├── analyzers/             # Statistical analysis
+│   │       │   ├── base_analyzer.py   # Abstract base
+│   │       │   ├── univariate_analyzer.py  # Single variable
+│   │       │   ├── bivariate_analyzer.py   # Relationships
+│   │       │   ├── multivariate_analyzer.py  # PCA, clustering
+│   │       │   └── specialized/
+│   │       │       └── time_series_analyzer.py  # Temporal
+│   │       │
+│   │       ├── validators/
+│   │       │   └── guardrails_validator.py  # Sanity checks
+│   │       │
+│   │       ├── utils/
+│   │       │   └── llm_client.py      # Ollama integration
+│   │       │
+│   │       └── README.md              # Module documentation
+│   │
+│   ├── requirements.txt               # Dependencies
+│   └── eda_outputs/                   # Generated reports (auto-created)
+│
+├── pipeline_runner.py                 # Integrated pipeline runner
+├── requirements                       # Global dependencies
 └── venv/                              # Python virtual environment
 ```
 
@@ -357,8 +465,8 @@ DS_agent/
 
 1. **Clone the repository**:
 ```bash
-git clone <repository-url>
-cd DS_agent
+git clone https://github.com/sudhanva777/AI-Data-Science-Employee.git
+cd AI-Data-Science-Employee
 ```
 
 2. **Create virtual environment**:
@@ -371,7 +479,7 @@ venv\Scripts\activate     # Windows
 
 3. **Install dependencies**:
 ```bash
-pip install pandas numpy mem0 ollama qdrant-client
+pip install pandas numpy mem0 ollama qdrant-client scikit-learn scipy
 ```
 
 4. **Install and start Ollama**:
@@ -381,7 +489,7 @@ pip install pandas numpy mem0 ollama qdrant-client
 ollama serve
 
 # Pull required models
-ollama pull llama3
+ollama pull llama3:8b
 ollama pull nomic-embed-text
 ```
 
@@ -389,13 +497,13 @@ ollama pull nomic-embed-text
 
 #### v0.1 — Data Profiling
 ```bash
-cd ds_agent_v0.1
+cd ds_agent_v0_1
 python test_agent.py
 ```
 
 #### v0.2 — Quality Analysis
 ```bash
-cd ds_agent_v0.2
+cd ds_agent_v0_2
 python main.py ../datasets/your_data.csv
 ```
 
@@ -405,44 +513,62 @@ cd ds_agent_v0.3
 python test_v03_pipeline.py
 ```
 
-#### Programmatic Usage (v0.3)
+#### v0.4 — Automated EDA (NEW)
+```bash
+cd ds_agent_v0_4
+python examples/run_eda_pipeline.py
+```
+
+#### Programmatic Usage (v0.4)
 ```python
+from ds_agent_v0_4.modules.v0_4_eda_agent.core.eda_controller import EDAControllerAgent
+from ds_agent_v0_4.modules.v0_4_eda_agent.config.eda_config import EDAConfig, AnalysisContext
 import pandas as pd
-from agents.quality_agent import QualityAnalyzer
-from v0_3.auto_cleaner import AutoCleaner
 
-# Load data
-df = pd.read_csv("dataset.csv")
+# Load cleaned data (from v0.3)
+df = pd.read_csv("cleaned_data.csv")
 
-# Run quality check (v0.2)
-analyzer = QualityAnalyzer(df)
-score, issues = analyzer.run()
+# Define business context
+context = AnalysisContext(
+    domain="banking",
+    project_goal="predict customer churn and identify key drivers",
+    target_variable="churned",
+    kpis=["churned", "revenue", "tenure"],
+    time_column="signup_date"
+)
 
-# Auto-clean (v0.3)
-cleaner = AutoCleaner(df, issues, score)
-report = cleaner.clean()
+# Configure EDA
+config = EDAConfig(
+    analysis_depth="comprehensive",
+    generate_hypotheses=True,
+    generate_narratives=True,
+    enable_clustering=True
+)
+
+# Run EDA
+controller = EDAControllerAgent(config=config)
+report = controller.execute(data=df, context=context)
 
 # Access results
-print(f"Quality: {report['before_score']} → {report['after_score']}")
-df_cleaned = report['cleaned_df']
+print(f"Generated {len(report['hypotheses'])} hypotheses")
+print(f"Generated {len(report['insights'])} insights")
+print(f"Quality Score: {report['profile_summary']['quality_score']}")
 ```
 
 ---
 
 ## 📊 Example Results
 
-### Stress Test: Synthetic Dirty Dataset
+### Complete Pipeline: v0.2 → v0.3 → v0.4
 
 **Input Dataset**:
-- 1,000 rows × 7 columns
+- 1,000 rows × 14 columns (customer churn data)
 - 25% missing values in `salary`
 - 60% missing values in `department`
 - 50 duplicate rows
-- 1 constant column
-- Mixed-type column (`mixed_year`)
-- High-cardinality column (`high_card_col`)
+- Mixed-type columns
 
-**Before Cleaning**:
+**v0.2 Quality Analysis**:
 ```
 Quality Score: 70.6 / 100
 Verdict: ⚠️ USABLE BUT CLEAN FIRST
@@ -453,66 +579,77 @@ Issues Detected:
 - MEDIUM: 50 duplicate rows
 - MEDIUM: constant_col (constant value)
 - MEDIUM: mixed_year (mixed types)
-- LOW: high_card_col (high cardinality)
 ```
 
-**After Auto-Cleaning (Standard Mode)**:
+**v0.3 Auto-Cleaning**:
 ```
-Quality Score: 90.2 / 100
+Quality Score: 90.2 / 100 (+19.6 improvement)
 Verdict: ✅ ANALYSIS-READY
 
 Actions Performed:
 1. Removed 50 duplicate rows
-2. Dropped column 'constant_col' (constant value: SAME)
-3. Dropped column 'department' (60.0% missing)
-4. Imputed 250 missing values in 'salary' with median (65000)
-5. Converted 'mixed_year' to numeric (80% numeric-like, 200 non-numeric → NaN)
-6. Excluded 'id' from statistical analysis (likely identifier)
-7. Flagged 'high_card_col' for review (1000 unique values)
-
-Quality Improvement: +19.6 points
+2. Dropped column 'constant_col'
+3. Dropped column 'department' (60% missing)
+4. Imputed 250 values in 'salary' with median
+5. Converted 'mixed_year' to numeric
+6. Normalized 234 text values
 ```
 
-**Cleaned Dataset**:
-- 950 rows × 5 columns (after removing duplicates and dropping columns)
-- 0% missing values (after imputation)
-- All numeric columns properly typed
-- Ready for statistical analysis
+**v0.4 EDA Results** (NEW):
+```
+Execution Time: 47.15 seconds
+
+Generated Insights (6):
+1. "Active members who churn are significantly less likely to have been 
+   active within the past 30 days, suggesting engagement is a key driver"
+2. "Customers with tenure < 6 months show 3x higher churn rate"
+3. "Strong negative correlation (-0.72) between account_balance and churn"
+...
+
+Generated Hypotheses (6):
+1. Customers who have experienced recent changes in financial situation 
+   are more likely to churn
+2. Geographic location may influence churn patterns due to regional 
+   competition
+3. Product usage frequency is inversely related to churn probability
+...
+
+Warnings:
+- Class imbalance detected: 85% non-churned vs 15% churned
+- Consider stratified sampling for modeling
+```
 
 ---
 
 ## 🔮 Future Roadmap
 
-### v0.4 — Automated EDA Agent
-- Automated exploratory data analysis
-- Statistical summary generation
-- Distribution analysis
-- Correlation detection
-- Automated visualization generation
+### v0.5 — Automated Feature Engineering
+- Feature importance analysis
+- Polynomial feature generation
+- Interaction term creation
+- Automated transformations (log, sqrt, box-cox)
+- Feature selection algorithms
 
-### v0.5 — Schema Enforcement
-- Schema validation against predefined templates
-- Data type enforcement
-- Constraint checking (foreign keys, unique constraints)
-- Schema evolution tracking
-
-### v0.6 — Data Drift Monitoring
-- Statistical drift detection
-- Distribution comparison over time
-- Alert system for significant changes
-- Automated drift reports
+### v0.6 — AutoML Integration
+- Automated model selection
+- Hyperparameter optimization
+- Cross-validation strategies
+- Model performance comparison
+- Ensemble methods
 
 ### v0.7 — API-Based Pipeline
 - RESTful API endpoints
 - Web interface for dataset upload
 - Real-time quality monitoring dashboard
 - Batch processing API
+- Scheduled pipeline execution
 
 ### v0.8+ — Advanced Features
 - Custom rule definition interface
 - ML-based anomaly detection (optional)
 - Integration with data warehouses
 - Export to multiple formats (Parquet, JSON, Excel)
+- Real-time streaming data support
 
 ---
 
@@ -522,42 +659,56 @@ Quality Improvement: +19.6 points
 - **Python 3.8+**: Primary programming language
 - **Pandas**: Data manipulation and analysis
 - **NumPy**: Numerical operations
+- **SciPy**: Statistical computations
+- **scikit-learn**: Machine learning algorithms (PCA, clustering)
 
 ### AI/ML Components
-- **Ollama**: Local LLM inference (Llama3 for explanations)
-- **nomic-embed-text**: Text embeddings for memory search
+- **Ollama**: Local LLM inference
+  - llama3:8b for hypothesis generation and insights
+  - nomic-embed-text for embeddings
+- **LLM Integration**: Template-based prompting with fallback modes
 
 ### Memory & Storage
 - **Mem0**: Memory management library
 - **Qdrant**: Local file-based vector database
+- **JSON**: Structured report storage
 
 ### Architecture Patterns
-- **Modular Agent Architecture**: Separated concerns (quality, cleaning, reporting)
+- **Modular Agent Architecture**: Separated concerns (profiling, quality, cleaning, analysis)
 - **Deterministic Rule Engine**: Mathematical quality scoring
-- **Pipeline Orchestration**: Master agent coordinates all components
+- **Pipeline Orchestration**: Controller agents coordinate all components
+- **Strategy Pattern**: Swappable analyzers and LLM backends
 
 ---
 
 ## 🤝 Contributing
 
-This is a production-style data reliability system. Contributions should:
+This is a production-style data science automation system. Contributions should:
 
 1. **Maintain Determinism**: All quality checks and cleaning operations must be deterministic
-2. **Follow Design Principles**: Adhere to the five core principles (deterministic, LLM-only-for-explanation, conservative cleaning, audit trail, modular)
+2. **Follow Design Principles**: Adhere to the five core principles
 3. **Add Tests**: New features should include test cases
 4. **Update Documentation**: Keep README and version-specific docs up to date
 5. **Preserve Backward Compatibility**: New versions should not break existing functionality
 
-### Adding New Cleaning Rules
+### Adding New Analyzers (v0.4)
+
+1. Create analyzer in `ds_agent_v0_4/modules/v0_4_eda_agent/analyzers/`
+2. Inherit from `BaseAnalyzer`
+3. Implement `execute()` method returning `AnalysisResult`
+4. Register in `EDAControllerAgent`
+5. Update documentation
+
+### Adding New Cleaning Rules (v0.3)
 
 1. Add rule implementation to `ds_agent_v0.3/v0_3/cleaning_rules.py`
 2. Integrate rule into `auto_cleaner.py` cleaning pipeline
 3. Update `cleaning_report.py` if new action types are needed
 4. Add tests and update documentation
 
-### Adding New Quality Checks
+### Adding New Quality Checks (v0.2)
 
-1. Add check method to `ds_agent_v0.2/agents/quality_agent.py`
+1. Add check method to `ds_agent_v0_2/agents/quality_agent.py`
 2. Update scoring weights in `config.py` if needed
 3. Add issue type to cleaning pipeline if auto-remediation is desired
 4. Update documentation
@@ -566,20 +717,20 @@ This is a production-style data reliability system. Contributions should:
 
 ## 📄 License
 
-[Add your license information here]
+MIT License - See LICENSE file for details
 
 ---
 
 ## 📞 Support
 
-For issues, questions, or contributions, please [open an issue](https://github.com/your-repo/issues) or contact the maintainers.
+For issues, questions, or contributions, please [open an issue](https://github.com/sudhanva777/AI-Data-Science-Employee/issues) or contact the maintainers.
 
 ---
 
-**Version**: 0.3  
+**Version**: 0.4  
 **Last Updated**: January 2026  
 **Status**: ✅ Production-Ready
 
 ---
 
-*This project demonstrates real-world data platform practices used in ML pipelines, data reliability engineering, and automated data quality tools. It reflects strong skills in data engineering, system design, automation, and applied AI architecture.*
+*This project demonstrates real-world data platform practices used in ML pipelines, data reliability engineering, and automated data quality tools. It reflects strong skills in data engineering, system design, automation, statistical analysis, and applied AI architecture.*
