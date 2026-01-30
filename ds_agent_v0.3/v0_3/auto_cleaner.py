@@ -14,22 +14,28 @@ import sys
 import os
 from typing import List, Dict
 
-# Add parent directory for imports
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Add project root to path for cross-version imports
+project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
 
+# Internal v0_3 modules (relative imports)
 from v0_3.cleaning_rules import CleaningRules
 from v0_3.cleaning_report import CleaningReportBuilder
-from agents.quality_agent import QualityAnalyzer, get_verdict
+
+# Import from v0.2 for quality analysis
+from ds_agent_v0_2.agents.quality_agent import QualityAnalyzer, get_verdict
 
 # Import config with fallback for advanced thresholds
 try:
-    from config import THRESHOLDS
+    from ds_agent_v0_2.config import THRESHOLDS
+    import ds_agent_v0_2.config as config_module
     # Advanced cleaning thresholds (add these to config.py if not present)
     ADVANCED_THRESHOLDS = {
-        'iqr_multiplier': getattr(sys.modules['config'], 'IQR_MULTIPLIER', 1.5),
-        'min_age': getattr(sys.modules['config'], 'MIN_VALID_AGE', 0),
-        'max_age': getattr(sys.modules['config'], 'MAX_VALID_AGE', 120),
-        'min_price': getattr(sys.modules['config'], 'MIN_VALID_PRICE', 0),
+        'iqr_multiplier': getattr(config_module, 'IQR_MULTIPLIER', 1.5),
+        'min_age': getattr(config_module, 'MIN_VALID_AGE', 0),
+        'max_age': getattr(config_module, 'MAX_VALID_AGE', 120),
+        'min_price': getattr(config_module, 'MIN_VALID_PRICE', 0),
     }
 except (ImportError, AttributeError):
     # Fallback defaults

@@ -9,7 +9,7 @@ from mem0 import Memory
 from typing import List, Dict, Optional
 import json
 from datetime import datetime
-from config import MEMORY_CONFIG
+from ds_agent_v0_2.config import MEMORY_CONFIG
 
 class MemoryManager:
     """

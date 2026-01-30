@@ -16,7 +16,7 @@ PHILOSOPHY:
 import sys
 import os
 import argparse
-from agents.master_agent import MasterAgent
+from ds_agent_v0_2.agents.master_agent import MasterAgent
 
 def validate_csv_path(path: str) -> str:
     """

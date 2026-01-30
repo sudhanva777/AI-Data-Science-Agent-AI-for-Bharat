@@ -13,7 +13,7 @@ import os
 # Add parent directory to path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from config import THRESHOLDS, SCORE_WEIGHTS, VERDICT_THRESHOLDS
+from ds_agent_v0_2.config import THRESHOLDS, SCORE_WEIGHTS, VERDICT_THRESHOLDS
 
 class QualityAnalyzer:
     """

@@ -1,4 +1,4 @@
-from memory.memory_manager import MemoryManager
+from ds_agent_v0_2.memory.memory_manager import MemoryManager
 
 memory = MemoryManager()
 history = memory.get_analysis_history(limit=5)

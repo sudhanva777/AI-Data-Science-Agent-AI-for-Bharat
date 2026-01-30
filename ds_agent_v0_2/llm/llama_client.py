@@ -5,7 +5,7 @@ CRITICAL: LLM explains only, never decides
 """
 
 from typing import Optional
-from config import LLM_CONFIG
+from ds_agent_v0_2.config import LLM_CONFIG
 
 class LlamaClient:
     """

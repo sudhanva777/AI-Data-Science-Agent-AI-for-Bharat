@@ -7,11 +7,13 @@ import sys
 import os
 from datetime import datetime
 
-# Add v0.2 to path for memory manager
-sys.path.append(os.path.join(os.path.dirname(__file__), 'ds_agent_v0.2'))
+# Add project root to path
+project_root = os.path.dirname(os.path.abspath(__file__))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
 
 try:
-    from memory.memory_manager import MemoryManager
+    from ds_agent_v0_2.memory.memory_manager import MemoryManager
     MEMORY_AVAILABLE = True
 except ImportError:
     MEMORY_AVAILABLE = False
@@ -72,6 +74,23 @@ def create_project_summary():
                     'Three cleaning modes: conservative, standard, aggressive',
                     'Complete audit trail with before/after quality scores'
                 ]
+            },
+            'v0.4': {
+                'name': 'Human-like Automated EDA Agent',
+                'purpose': 'Comprehensive exploratory data analysis with LLM-powered insights',
+                'status': 'Production-Ready',
+                'features': [
+                    'Business context understanding and feature prioritization',
+                    'Univariate analysis (distributions, outliers, normality tests)',
+                    'Bivariate analysis (correlations, ANOVA, chi-square, effect sizes)',
+                    'Multivariate analysis (PCA, K-means clustering)',
+                    'Time series analysis (temporal patterns)',
+                    'LLM-powered hypothesis generation (Ollama/llama3:8b)',
+                    'Natural language insight narration',
+                    'Context-aware insight prioritization',
+                    'Data quality guardrails (leakage detection, bias alerts)',
+                    'Comprehensive JSON reports with 11-step pipeline'
+                ]
             }
         },
         'core_detection_features': [
@@ -127,13 +146,14 @@ def create_project_summary():
         },
         'current_file_structure': {
             'root': 'DS_agent/',
-            'v0.1': 'ds_agent_v0.1/ - Data Profiler',
-            'v0.2': 'ds_agent_v0.2/ - Quality Gatekeeper (agents/, llm/, memory/, reports/)',
+            'v0.1': 'ds_agent_v0_1/ - Data Profiler',
+            'v0.2': 'ds_agent_v0_2/ - Quality Gatekeeper (agents/, llm/, memory/, reports/)',
             'v0.3': 'ds_agent_v0.3/ - Auto Remediation Engine (v0_3/ cleaning modules)',
+            'v0.4': 'ds_agent_v0_4/ - Automated EDA Agent (modules/v0_4_eda_agent/)',
             'datasets': 'datasets/ - Sample datasets for testing'
         },
         'current_status': {
-            'version': '0.3',
+            'version': '0.4',
             'status': 'Production-Ready',
             'stability': 'Stable',
             'testing': 'Validated on real datasets',
@@ -141,9 +161,8 @@ def create_project_summary():
             'integration': 'v0.3 works with v0.2 components'
         },
         'next_steps': [
-            'v0.4: Automated EDA Agent (exploratory data analysis, visualizations)',
-            'v0.5: Schema Enforcement (validation against templates, constraint checking)',
-            'v0.6: Data Drift Monitoring (statistical drift detection, distribution comparison)',
+            'v0.5: Automated Feature Engineering (feature importance, transformations)',
+            'v0.6: AutoML Integration (model selection, hyperparameter optimization)',
             'v0.7: API-Based Pipeline (RESTful endpoints, web interface, dashboard)',
             'v0.8+: Advanced features (custom rules, ML-based anomaly detection, warehouse integration)'
         ],
@@ -289,7 +308,7 @@ def display_stored_summary(summary):
     print(f"\nGoal: {summary['goal']}")
     print(f"\nCurrent Version: {summary['current_status']['version']}")
     print(f"Status: {summary['current_status']['status']}")
-    print(f"\nArchitecture: v0.1 (Profiler) -> v0.2 (Gatekeeper) -> v0.3 (Auto Cleaner)")
+    print(f"\nArchitecture: v0.1 (Profiler) -> v0.2 (Gatekeeper) -> v0.3 (Auto Cleaner) -> v0.4 (EDA Agent)")
     print(f"\nCore Detection: {len(summary['core_detection_features'])} features")
     print(f"Auto-Cleaning: {len(summary['auto_cleaning_features'])} features")
     print(f"Advanced Rules: {len(summary['advanced_rules'])} rules")

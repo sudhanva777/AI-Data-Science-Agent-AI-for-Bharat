@@ -3,7 +3,7 @@ Test script for AI Data Science Employee v0.1
 Tests with multiple CSV scenarios
 """
 
-from ds_agent import DataScienceEmployee
+from ds_agent_v0_1.ds_agent import DataScienceEmployee
 from ollama import generate
 import pandas as pd
 import numpy as np

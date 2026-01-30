@@ -6,14 +6,17 @@ Demonstrates full v0.2 → v0.3 integration
 import sys
 import os
 
-# CRITICAL: Add current directory to path BEFORE other imports
-current_dir = os.path.dirname(os.path.abspath(__file__))
-if current_dir not in sys.path:
-    sys.path.insert(0, current_dir)
+# Add project root to path for cross-version imports
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
 
 import pandas as pd
 
-from agents.quality_agent import QualityAnalyzer, get_verdict
+# Import from v0.2 for quality analysis
+from ds_agent_v0_2.agents.quality_agent import QualityAnalyzer, get_verdict
+
+# Import from v0_3 (internal modules)
 from v0_3.auto_cleaner import AutoCleaner
 from v0_3.cleaning_report import CleaningReportBuilder
 

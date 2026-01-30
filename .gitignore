@@ -1,8 +1,23 @@
+# Virtual environment
 venv/
+
+# Python cache
 __pycache__/
+*.pyc
+
+# Environment variables
 .env
+
+# Data files
 *.csv
 
+# Generated outputs
 eda_outputs/
 output*.txt
+
+# Vector DB / runtime storage
 qdrant_data/
+
+# OS files
+.DS_Store
+Thumbs.db

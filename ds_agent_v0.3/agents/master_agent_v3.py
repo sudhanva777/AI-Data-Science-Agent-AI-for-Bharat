@@ -8,15 +8,23 @@ import os
 import sys
 from typing import Optional
 
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Add project root to path for cross-version imports
+project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
 
-from agents.quality_agent import QualityAnalyzer, get_verdict
-from memory.memory_manager import MemoryManager
-from llm.llama_client import LlamaClient
-from reports.comparison import DatasetComparator
-from reports.trends import TrendDetector
+# Import from v0.2 (cross-version dependencies)
+from ds_agent_v0_2.agents.quality_agent import QualityAnalyzer, get_verdict
+from ds_agent_v0_2.memory.memory_manager import MemoryManager
+from ds_agent_v0_2.llm.llama_client import LlamaClient
+from ds_agent_v0_2.reports.comparison import DatasetComparator
+from ds_agent_v0_2.reports.trends import TrendDetector
+
+# Import from v0_3 (internal modules - relative imports work within folder)
 from v0_3.auto_cleaner import AutoCleaner
 from v0_3.cleaning_report import CleaningReportBuilder
+
+# Import config from current version
 from config import REPORT_CONFIG
 
 class MasterAgentV3:

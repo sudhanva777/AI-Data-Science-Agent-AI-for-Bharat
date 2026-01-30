@@ -5,7 +5,7 @@ CRITICAL: All trends are computed from historical scores, never guessed
 """
 
 from typing import List, Dict
-from config import COMPARISON_THRESHOLDS
+from ds_agent_v0_2.config import COMPARISON_THRESHOLDS
 
 class TrendDetector:
     """

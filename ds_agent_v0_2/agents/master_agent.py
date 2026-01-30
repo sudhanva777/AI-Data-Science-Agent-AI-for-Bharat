@@ -12,12 +12,12 @@ from typing import Optional
 # Add parent directory to path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from agents.quality_agent import QualityAnalyzer, get_verdict
-from memory.memory_manager import MemoryManager
-from llm.llama_client import LlamaClient
-from reports.comparison import DatasetComparator
-from reports.trends import TrendDetector
-from config import REPORT_CONFIG
+from ds_agent_v0_2.agents.quality_agent import QualityAnalyzer, get_verdict
+from ds_agent_v0_2.memory.memory_manager import MemoryManager
+from ds_agent_v0_2.llm.llama_client import LlamaClient
+from ds_agent_v0_2.reports.comparison import DatasetComparator
+from ds_agent_v0_2.reports.trends import TrendDetector
+from ds_agent_v0_2.config import REPORT_CONFIG
 
 class MasterAgent:
     """

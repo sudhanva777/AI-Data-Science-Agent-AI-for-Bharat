@@ -5,7 +5,7 @@ CRITICAL: All comparisons are computed, never inferred
 """
 
 from typing import List, Dict, Optional
-from config import COMPARISON_THRESHOLDS
+from ds_agent_v0_2.config import COMPARISON_THRESHOLDS
 
 class DatasetComparator:
     """
