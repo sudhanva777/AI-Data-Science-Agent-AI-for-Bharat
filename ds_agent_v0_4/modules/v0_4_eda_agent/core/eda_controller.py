@@ -383,17 +383,94 @@ class EDAControllerAgent(BaseAgent):
         
         self.log_info(f"Report saved to: {report_path}")
     
-    def _make_serializable(self, obj):
-        """Convert objects to JSON-serializable format"""
-        if isinstance(obj, dict):
-            return {k: self._make_serializable(v) for k, v in obj.items()}
-        elif isinstance(obj, list):
-            return [self._make_serializable(item) for item in obj]
-        elif isinstance(obj, (pd.DataFrame, pd.Series)):
-            return obj.to_dict()
-        elif isinstance(obj, AnalysisResult):
-            return obj.__dict__
-        elif hasattr(obj, '__dict__'):
-            return self._make_serializable(obj.__dict__)
-        else:
+    def _make_serializable(self, obj, _seen=None):
+        """
+        Recursively convert objects to JSON-serializable format.
+        
+        Handles:
+        - pandas DataFrames and Series
+        - pandas dtype objects (including as dict keys!)
+        - numpy arrays and scalar types
+        - datetime objects
+        - AnalysisResult objects
+        - Nested dicts/lists
+        - Objects with __dict__
+        """
+        import numpy as np
+        
+        # Circular reference protection
+        if _seen is None:
+            _seen = set()
+        
+        obj_id = id(obj)
+        if obj_id in _seen:
+            return "[Circular Reference]"
+        
+        # Handle None
+        if obj is None:
+            return None
+        
+        # Handle basic JSON-safe types
+        if isinstance(obj, (str, int, float, bool)):
             return obj
+        
+        # Handle numpy scalar types
+        if isinstance(obj, (np.integer, np.int64, np.int32)):
+            return int(obj)
+        if isinstance(obj, (np.floating, np.float64, np.float32)):
+            return float(obj)
+        if isinstance(obj, np.bool_):
+            return bool(obj)
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        
+        # Handle datetime
+        if isinstance(obj, datetime):
+            return obj.isoformat()
+        
+        # Handle pandas DataFrame/Series
+        if isinstance(obj, pd.DataFrame):
+            return obj.to_dict(orient='records')
+        if isinstance(obj, pd.Series):
+            return obj.to_dict()
+        
+        # Handle pandas dtype objects (the root cause of the error!)
+        if hasattr(obj, 'name') and 'Dtype' in type(obj).__name__:
+            return str(obj)
+        
+        # Handle AnalysisResult objects
+        if isinstance(obj, AnalysisResult):
+            _seen.add(obj_id)
+            return self._make_serializable(obj.__dict__, _seen)
+        
+        # Handle dictionaries - CRITICAL: convert keys to strings!
+        if isinstance(obj, dict):
+            _seen.add(obj_id)
+            result = {}
+            for k, v in obj.items():
+                # Convert any non-string key to string
+                if not isinstance(k, (str, int, float, bool, type(None))):
+                    k = str(k)
+                result[k] = self._make_serializable(v, _seen)
+            return result
+        
+        # Handle lists and tuples
+        if isinstance(obj, (list, tuple)):
+            _seen.add(obj_id)
+            return [self._make_serializable(item, _seen) for item in obj]
+        
+        # Handle sets
+        if isinstance(obj, set):
+            return list(obj)
+        
+        # Handle objects with __dict__
+        if hasattr(obj, '__dict__'):
+            _seen.add(obj_id)
+            return self._make_serializable(obj.__dict__, _seen)
+        
+        # Fallback: convert to string
+        try:
+            return str(obj)
+        except:
+            return f"[Unserializable: {type(obj).__name__}]"
+

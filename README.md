@@ -1,10 +1,14 @@
 # AI Data Science Employee (AI DS Agent)
 
-**Production-Grade Data Quality, Cleaning \u0026 Automated EDA System**
+**Production-Grade Data Quality, Cleaning & Automated EDA System**
 
 [![Version](https://img.shields.io/badge/version-0.4-blue.svg)](https://github.com/sudhanva777/AI-Data-Science-Employee)
 [![Python](https://img.shields.io/badge/python-3.8+-green.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
+[![Status](https://img.shields.io/badge/status-production--ready-brightgreen.svg)]()
+[![Pipeline](https://img.shields.io/badge/pipeline-v0.1→v0.2→v0.3→v0.4-purple.svg)]()
+[![LLM](https://img.shields.io/badge/LLM-Ollama%20%7C%20Llama3-red.svg)](https://ollama.ai)
+
 
 ---
 
@@ -354,11 +358,17 @@ EDAControllerAgent (Orchestrator)
 DS_agent/
 │
 ├── README.md                          # This file (main project documentation)
+├── pipeline_runner.py                 # 🚀 Unified pipeline runner (v0.1→v0.2→v0.3→v0.4)
+├── requirements                       # Global dependencies
 │
 ├── datasets/                          # Sample datasets for testing
 │   ├── synthetic_dirty_data.csv
 │   ├── synthetic_dirty_data_cleaned.csv
 │   └── ...
+│
+├── pipeline_outputs/                  # 📊 Unified pipeline outputs (auto-created)
+│   ├── eda_outputs/                   # EDA reports from v0.4
+│   └── pipeline_summary_*.json        # Pipeline execution summaries
 │
 ├── ds_agent_v0_1/                     # Version 0.1: Data Profiler
 │   ├── ds_agent.py                    # Core profiler implementation
@@ -443,11 +453,8 @@ DS_agent/
 │   │       │
 │   │       └── README.md              # Module documentation
 │   │
-│   ├── requirements.txt               # Dependencies
-│   └── eda_outputs/                   # Generated reports (auto-created)
+│   └── requirements.txt               # Dependencies
 │
-├── pipeline_runner.py                 # Integrated pipeline runner
-├── requirements                       # Global dependencies
 └── venv/                              # Python virtual environment
 ```
 
@@ -495,31 +502,77 @@ ollama pull nomic-embed-text
 
 ### Usage Examples
 
-#### v0.1 — Data Profiling
+#### 🚀 Unified Pipeline Runner (Recommended)
+
+**Fully automated end-to-end pipeline** - processes all CSV files in `datasets/` folder:
+
+```bash
+# From project root
+python pipeline_runner.py
+```
+
+This automatically:
+- ✅ Discovers all raw CSV files in `datasets/` (excludes `*_cleaned.csv`)
+- ✅ Runs v0.2 quality analysis
+- ✅ Performs v0.3 auto-cleaning
+- ✅ Saves cleaned files as `<name>_cleaned.csv`
+- ✅ Runs v0.4 EDA on cleaned data
+- ✅ Generates comprehensive reports in `pipeline_outputs/`
+
+**No configuration needed** - just drop your CSV files in `datasets/` and run!
+
+---
+
+#### Individual Version Usage
+
+##### v0.1 — Data Profiling
 ```bash
 cd ds_agent_v0_1
 python test_agent.py
 ```
 
-#### v0.2 — Quality Analysis
+##### v0.2 — Quality Analysis
 ```bash
 cd ds_agent_v0_2
 python main.py ../datasets/your_data.csv
 ```
 
-#### v0.3 — Complete Pipeline (Quality + Auto-Cleaning)
+##### v0.3 — Complete Pipeline (Quality + Auto-Cleaning)
 ```bash
 cd ds_agent_v0.3
 python test_v03_pipeline.py
 ```
 
-#### v0.4 — Automated EDA (NEW)
+##### v0.4 — Automated EDA
 ```bash
 cd ds_agent_v0_4
 python examples/run_eda_pipeline.py
 ```
 
-#### Programmatic Usage (v0.4)
+
+#### Programmatic Usage
+
+##### Option 1: Unified Pipeline (Recommended)
+```python
+from pipeline_runner import UnifiedPipeline
+
+# Initialize pipeline
+pipeline = UnifiedPipeline()
+
+# Process all CSV files in datasets/ automatically
+results = pipeline.run_automated_pipeline(
+    cleaning_mode='standard',      # 'conservative', 'standard', or 'aggressive'
+    eda_depth='comprehensive'      # 'quick', 'standard', or 'comprehensive'
+)
+
+# Access results
+print(f"Processed {results['successful']} files successfully")
+for file_result in results['file_results']:
+    if file_result['success']:
+        print(f"✅ {file_result['filename']}: Score {file_result['final_score']}/100")
+```
+
+##### Option 2: Individual Components (Advanced)
 ```python
 from ds_agent_v0_4.modules.v0_4_eda_agent.core.eda_controller import EDAControllerAgent
 from ds_agent_v0_4.modules.v0_4_eda_agent.config.eda_config import EDAConfig, AnalysisContext
@@ -554,6 +607,7 @@ print(f"Generated {len(report['hypotheses'])} hypotheses")
 print(f"Generated {len(report['insights'])} insights")
 print(f"Quality Score: {report['profile_summary']['quality_score']}")
 ```
+
 
 ---
 
@@ -727,10 +781,12 @@ For issues, questions, or contributions, please [open an issue](https://github.c
 
 ---
 
+
 **Version**: 0.4  
-**Last Updated**: January 2026  
+**Last Updated**: January 30, 2026  
 **Status**: ✅ Production-Ready
 
 ---
 
 *This project demonstrates real-world data platform practices used in ML pipelines, data reliability engineering, and automated data quality tools. It reflects strong skills in data engineering, system design, automation, statistical analysis, and applied AI architecture.*
+
