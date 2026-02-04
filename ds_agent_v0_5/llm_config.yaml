@@ -1,0 +1,42 @@
+# v0.5 Insights Agent - LLM Configuration
+# All local execution using Ollama - $0.00 cost
+
+# Primary LLM Configuration (Ollama)
+ollama:
+  base_url: http://localhost:11434
+  model: llama3:latest            # Using your installed model (llama3:latest)
+  temperature: 0.3                # Low for deterministic insights
+  max_tokens: 2048                # Max tokens per response
+  timeout: 30                     # Request timeout in seconds
+  max_retries: 2                  # Retry attempts before fallback
+
+# Alternative Models (fallback chain)
+fallback_models:
+  - llama3:latest                 # Common local model
+  - qwen3:8b                      # Alternative 1
+  - gemma3:12b                    # Alternative 2
+  - llama3.2:3b                   # Lightweight fallback
+
+# Rule Engine Configuration
+rule_engine:
+  correlation_threshold: 0.9      # Correlation detection threshold
+  variance_threshold: 0.01        # Low variance threshold
+  outlier_zscore: 3.0             # Z-score for outlier detection
+  missing_threshold: 0.5          # Missing data threshold (50%)
+
+# Processing Configuration
+processing:
+  enable_llm: true                # Enable LLM insights (set false for rule-only)
+  enable_pii_detection: true      # Enable PII masking
+  max_insights: 10                # Maximum insights to return
+
+# Prompt Configuration
+prompts:
+  cot_version: cot_prompt         # Chain-of-Thought prompt file
+  cove_version: cove_prompt       # Chain-of-Verification prompt file
+
+# Output Configuration
+output:
+  format: json                    # Output format
+  include_reasoning: true         # Include LLM reasoning in output
+  include_recommendations: true   # Generate recommendations

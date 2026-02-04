@@ -2,11 +2,11 @@
 
 **Production-Grade Data Quality, Cleaning & Automated EDA System**
 
-[![Version](https://img.shields.io/badge/version-0.4-blue.svg)](https://github.com/sudhanva777/AI-Data-Science-Employee)
+[![Version](https://img.shields.io/badge/version-0.5-blue.svg)](https://github.com/sudhanva777/AI-Data-Science-Employee)
 [![Python](https://img.shields.io/badge/python-3.8+-green.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-production--ready-brightgreen.svg)]()
-[![Pipeline](https://img.shields.io/badge/pipeline-v0.1→v0.2→v0.3→v0.4-purple.svg)]()
+[![Pipeline](https://img.shields.io/badge/pipeline-v0.1→v0.2→v0.3→v0.4→v0.5-purple.svg)]()
 [![LLM](https://img.shields.io/badge/LLM-Ollama%20%7C%20Llama3-red.svg)](https://ollama.ai)
 
 
@@ -45,7 +45,7 @@ The system follows enterprise-grade design principles: deterministic logic, modu
 
 ## 🏗️ Architecture Evolution
 
-The project has evolved through four major versions, each building upon the previous:
+The project has evolved through five major versions, each building upon the previous:
 
 ### [v0.1 — Data Profiler](./ds_agent_v0_1/README.md)
 
@@ -260,6 +260,55 @@ EDAControllerAgent (Orchestrator)
   "hypotheses": [ "LLM-generated testable hypotheses" ],
   "insights": [ "Prioritized narrative insights" ],
   "warnings": [ "Data quality and bias alerts" ]
+}
+```
+
+---
+
+### [v0.5 — Insights & Recommendation Agent ⭐ NEW](./ds_agent_v0_5/README.md)
+
+**Purpose**: Hybrid rule-based + LLM-powered insight generation with confidence scoring
+
+**Capabilities**:
+
+#### Hybrid Intelligence
+- **Rule Engine**: Deterministic detection of correlations, outliers, and data quality issues
+- **LLM Reasoning**: Natural language synthesis and strategic advice (Ollama)
+- **Confidence Scoring**: 0.0 - 1.0 score for every insight based on statistical evidence
+
+#### Actionable Output
+- **Insights**: Clear, business-focused observations (e.g., "High churn in Tier 3 users")
+- **Recommendations**: Specific actions with estimated impact and timeline
+- **Severity Classification**: Issues tagged as Low, Medium, High, or Critical
+
+#### Enterprise Features
+- **PII Detection**: Automatically masks sensitive data before LLM processing
+- **Fallback Chain**: Gracefully degrades from LLM → Rules → Minimal if Ollama is offline
+- **Cost Efficiency**: 100% local execution ($0.00 cost) using Llama 3
+
+**Technology**:
+- Ollama (llama3.1:8b) for reasoning
+- Regex/Presidio for PII masking
+- Statistical rule engine
+- JSON-structured output
+
+**Output Format**:
+```json
+{
+  "metadata": { "processing_mode": "hybrid", "confidence": 0.92 },
+  "insights": [
+    {
+      "text": "High correlation (0.85) between 'tenure' and 'loyalty_score'",
+      "severity": "high",
+      "confidence": 0.95
+    }
+  ],
+  "recommendations": [
+    {
+      "action": "Consider feature selection to reduce multicollinearity",
+      "priority": "medium"
+    }
+  ]
 }
 ```
 
@@ -521,6 +570,12 @@ This automatically:
 
 **No configuration needed** - just drop your CSV files in `datasets/` and run!
 
+> [!TIP]
+> **Enable v0.5 Insights**: To include the new v0.5 Insights Agent (requires Ollama), add the flag:
+> ```bash
+> python pipeline_runner.py --run_v05
+> ```
+
 ---
 
 #### Individual Version Usage
@@ -676,13 +731,6 @@ Warnings:
 ---
 
 ## 🔮 Future Roadmap
-
-### v0.5 — Automated Feature Engineering
-- Feature importance analysis
-- Polynomial feature generation
-- Interaction term creation
-- Automated transformations (log, sqrt, box-cox)
-- Feature selection algorithms
 
 ### v0.6 — AutoML Integration
 - Automated model selection

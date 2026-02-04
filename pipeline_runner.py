@@ -1,6 +1,6 @@
 """
 AI Data Science Employee - Unified Pipeline Runner
-Fully automated pipeline: v0.1 → v0.2 → v0.3 → v0.4
+Fully automated pipeline: v0.1 → v0.2 → v0.3 → v0.4 → v0.5 (optional)
 Processes all CSV files in datasets/ folder automatically
 """
 
@@ -28,11 +28,24 @@ from v0_3.auto_cleaner import AutoCleaner
 from ds_agent_v0_4.modules.v0_4_eda_agent.core.eda_controller import EDAControllerAgent
 from ds_agent_v0_4.modules.v0_4_eda_agent.config.eda_config import EDAConfig, AnalysisContext
 
+# Add v0.5 folder to path explicitly
+V05_PATH = PROJECT_ROOT / "ds_agent_v0_5"
+if str(V05_PATH) not in sys.path:
+    sys.path.insert(0, str(V05_PATH))
+
+# v0.5 Insights Agent (optional)
+try:
+    from ds_agent_v0_5.agent_core import InsightsAgentV5
+    V05_AVAILABLE = True
+except Exception as e:
+    print(f"[v0.5 IMPORT ERROR] {e}")  # Shows the real problem
+    V05_AVAILABLE = False
+
 
 class UnifiedPipeline:
     """
     Fully automated pipeline orchestrator
-    Pipeline: v0.1 (Profile) → v0.2 (Quality) → v0.3 (Clean) → v0.4 (EDA)
+    Pipeline: v0.1 (Profile) → v0.2 (Quality) → v0.3 (Clean) → v0.4 (EDA) → v0.5 (Insights)
     """
     
     def __init__(self):
@@ -67,7 +80,8 @@ class UnifiedPipeline:
         self,
         csv_path: Path,
         cleaning_mode: str = 'standard',
-        eda_depth: str = 'comprehensive'
+        eda_depth: str = 'comprehensive',
+        run_v05: bool = False
     ) -> Dict:
         """
         Process a single CSV file through the complete pipeline
@@ -76,6 +90,7 @@ class UnifiedPipeline:
             csv_path: Path to raw CSV file
             cleaning_mode: 'conservative', 'standard', or 'aggressive'
             eda_depth: 'quick', 'standard', or 'comprehensive'
+            run_v05: Whether to run v0.5 Insights Agent
             
         Returns:
             Pipeline results dictionary
@@ -223,6 +238,66 @@ class UnifiedPipeline:
                 'execution_time': eda_report.get('metadata', {}).get('execution_time_seconds', 0)
             }
             
+            # ==================== STAGE 5: v0.5 INSIGHTS (Optional) ====================
+            v05_insights = None
+            if run_v05 and V05_AVAILABLE:
+                print("\n" + "=" * 60)
+                print("STAGE 5: v0.5 INSIGHTS & RECOMMENDATIONS")
+                print("=" * 60)
+                
+                try:
+                    insights_agent = InsightsAgentV5()
+                    
+                    # Build EDA summary for v0.5
+                    eda_summary = {
+                        'dataset_name': csv_path.stem,
+                        'row_count': len(df_cleaned),
+                        'column_count': len(df_cleaned.columns),
+                        'summary_stats': df_cleaned.describe().to_dict() if len(df_cleaned) > 0 else {},
+                        'hypotheses': eda_report.get('hypotheses', []),
+                        'insights': eda_report.get('insights', [])
+                    }
+                    
+                    context = {
+                        'project': csv_path.stem,
+                        'business_context': 'Automated data analysis pipeline'
+                    }
+                    
+                    v05_report = insights_agent.generate_insights(
+                        df=df_cleaned,
+                        eda_summary=eda_summary,
+                        context=context
+                    )
+                    
+                    v05_insights = v05_report.to_dict()
+                    
+                    print(f"\n✓ v0.5 Insights Complete:")
+                    print(f"   Total Insights: {len(v05_insights.get('insights', []))}")
+                    print(f"   Recommendations: {len(v05_insights.get('recommendations', []))}")
+                    print(f"   Processing Mode: {v05_insights.get('metadata', {}).get('processing_mode', 'unknown')}")
+                    print(f"   LLM Used: {v05_insights.get('metadata', {}).get('llm_used', False)}")
+                    
+                    # Save v0.5 output
+                    import json
+                    v05_output_path = self.output_dir / f"insights_v05_{csv_path.stem}.json"
+                    with open(v05_output_path, 'w', encoding='utf-8') as f:
+                        json.dump(v05_insights, f, indent=2, default=str)
+                    print(f"   Saved: {v05_output_path.name}")
+                    
+                    results['pipeline_stages']['v0.5_insights'] = {
+                        'insights_count': len(v05_insights.get('insights', [])),
+                        'recommendations_count': len(v05_insights.get('recommendations', [])),
+                        'processing_mode': v05_insights.get('metadata', {}).get('processing_mode'),
+                        'llm_used': v05_insights.get('metadata', {}).get('llm_used', False)
+                    }
+                    
+                except Exception as e:
+                    print(f"\n⚠️ v0.5 Insights failed: {e}")
+                    results['pipeline_stages']['v0.5_insights'] = {'error': str(e)}
+            
+            elif run_v05 and not V05_AVAILABLE:
+                print("\n⚠️ v0.5 requested but not available. Skipping.")
+            
             # ==================== FINAL SUMMARY ====================
             print("\n" + "=" * 80)
             print("✅ PIPELINE COMPLETE")
@@ -257,7 +332,8 @@ class UnifiedPipeline:
     def run_automated_pipeline(
         self,
         cleaning_mode: str = 'standard',
-        eda_depth: str = 'comprehensive'
+        eda_depth: str = 'comprehensive',
+        run_v05: bool = False
     ) -> Dict:
         """
         Fully automated pipeline execution
@@ -266,6 +342,7 @@ class UnifiedPipeline:
         Args:
             cleaning_mode: 'conservative', 'standard', or 'aggressive'
             eda_depth: 'quick', 'standard', or 'comprehensive'
+            run_v05: Whether to run v0.5 Insights Agent
             
         Returns:
             Summary of all processed files
@@ -305,7 +382,8 @@ class UnifiedPipeline:
             result = self.process_single_file(
                 csv_path=csv_file,
                 cleaning_mode=cleaning_mode,
-                eda_depth=eda_depth
+                eda_depth=eda_depth,
+                run_v05=run_v05
             )
             
             all_results['file_results'].append(result)
@@ -328,6 +406,8 @@ class UnifiedPipeline:
         print(f"\n📁 Outputs:")
         print(f"   Cleaned CSVs: {self.datasets_dir}")
         print(f"   EDA Reports: {self.output_dir / 'eda_outputs'}")
+        if run_v05:
+            print(f"   v0.5 Insights: {self.output_dir}")
         print(f"   Summaries: {self.output_dir}")
         
         # Save overall summary
@@ -363,28 +443,71 @@ class UnifiedPipeline:
 def main():
     """
     Main entry point for automated pipeline
-    No user input required - automatically processes all CSV files in datasets/
+    Supports --run_v05 flag for v0.5 Insights Agent
     """
+    import argparse
+    
+    parser = argparse.ArgumentParser(
+        description="AI Data Science Employee - Unified Pipeline Runner",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  python pipeline_runner.py                    # Run v0.1-v0.4 pipeline
+  python pipeline_runner.py --run_v05          # Run v0.1-v0.5 pipeline with insights
+  python pipeline_runner.py --cleaning aggressive --run_v05
+        """
+    )
+    parser.add_argument(
+        '--run_v05', '--run-v05',
+        action='store_true',
+        help='Run v0.5 Insights Agent after EDA (requires Ollama)'
+    )
+    parser.add_argument(
+        '--cleaning',
+        choices=['conservative', 'standard', 'aggressive'],
+        default='standard',
+        help='Cleaning mode (default: standard)'
+    )
+    parser.add_argument(
+        '--eda-depth',
+        choices=['quick', 'standard', 'comprehensive'],
+        default='comprehensive',
+        help='EDA analysis depth (default: comprehensive)'
+    )
+    
+    args = parser.parse_args()
     
     print("\n" + "="*80)
-    print("AI DATA SCIENCE EMPLOYEE - AUTOMATED PIPELINE v0.4")
+    print("AI DATA SCIENCE EMPLOYEE - AUTOMATED PIPELINE v0.5")
     print("="*80)
-    print("\nPipeline: v0.1 (Profile) → v0.2 (Quality) → v0.3 (Clean) → v0.4 (EDA)")
+    
+    pipeline_stages = "v0.1 (Profile) → v0.2 (Quality) → v0.3 (Clean) → v0.4 (EDA)"
+    if args.run_v05:
+        pipeline_stages += " → v0.5 (Insights)"
+    
+    print(f"\nPipeline: {pipeline_stages}")
     print("\nBehavior:")
     print("  • Scans datasets/ for raw CSV files")
     print("  • Excludes *_cleaned.csv files")
     print("  • Runs v0.2 quality analysis")
     print("  • Saves cleaned files as <name>_cleaned.csv")
     print("  • Runs v0.4 EDA only on cleaned files")
+    if args.run_v05:
+        print("  • Runs v0.5 Insights with Ollama LLM")
     print("  • Generates comprehensive reports")
     print("="*80)
+    
+    if args.run_v05 and not V05_AVAILABLE:
+        print("\n⚠️  Warning: --run_v05 specified but v0.5 module not available")
+        print("   The pipeline will run without v0.5 insights")
     
     pipeline = UnifiedPipeline()
     
     # Run fully automated pipeline
     results = pipeline.run_automated_pipeline(
-        cleaning_mode='standard',
-        eda_depth='comprehensive'
+        cleaning_mode=args.cleaning,
+        eda_depth=args.eda_depth,
+        run_v05=args.run_v05
     )
     
     # Exit with appropriate code

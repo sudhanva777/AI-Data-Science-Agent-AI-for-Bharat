@@ -1,0 +1,54 @@
+You are validating insights generated from a dataset.
+
+## Original Insights
+{draft_insights}
+
+## Dataset Evidence
+{summary_stats}
+
+## Available Columns
+{column_list}
+
+## Verification Questions
+
+For each insight, answer:
+
+1. **Column Existence**: Do all mentioned columns exist in the available columns list?
+2. **Statistical Support**: Is the claim supported by the metrics provided?
+3. **Confidence Accuracy**: Does the confidence score (0.0-1.0) match the evidence strength?
+4. **Business Relevance**: Is this actionable and meaningful to stakeholders?
+5. **Clarity**: Is the language clear, specific, and jargon-free?
+
+## Your Task
+
+Output ONLY insights that pass ALL 5 checks. Adjust confidence scores if needed based on evidence.
+
+Return valid JSON:
+
+```json
+{{
+  "verified_insights": [
+    {{
+      "text": "...",
+      "source": "...",
+      "severity": "...",
+      "confidence": 0.XX,
+      "verification_notes": "Why this passed all checks"
+    }}
+  ],
+  "rejected_insights": [
+    {{
+      "original_text": "...",
+      "rejection_reason": "Specific reason (e.g., 'Column X does not exist')"
+    }}
+  ]
+}}
+```
+
+## Critical Rules
+- REJECT any insight mentioning non-existent columns
+- LOWER confidence if statistical evidence is weak
+- REJECT vague insights without specific actions
+- Keep only insights that executives can act on
+
+Begin verification:
