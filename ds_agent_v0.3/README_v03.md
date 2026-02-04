@@ -1,6 +1,9 @@
 AI Data Science Employee v0.3 - AUTO CLEANING ENGINE
 📦 COMPLETE PRODUCTION DELIVERY
 
+> [!NOTE]
+> **Unified Pipeline Available**: This module works best within the [Unified Pipeline](../README.md#unified-pipeline-runner-recommended). We recommend using `pipeline_runner.py` in the root directory to automatically clean data before analysis.
+
 🏗️ Project Structure
 ds_agent_v0.3/
 │
@@ -311,7 +314,7 @@ This is real DS infrastructure, not a prototype.
 
 📞 NEXT STEPS
 Choose one:
-A. Test v0.3 on your dirty datasets
+A. **Recommended**: Run the [Unified Pipeline](../README.md#unified-pipeline-runner-recommended) (`python pipeline_runner.py`)
 B. Move to v0.4 (EDA Automation)
 C. Add custom cleaning rules
 D. Export cleaned datasets and validate manually

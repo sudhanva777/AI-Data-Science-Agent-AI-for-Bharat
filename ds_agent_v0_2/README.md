@@ -1,5 +1,8 @@
 # AI Data Science Employee v0.2 - Complete Documentation
 
+> [!NOTE]
+> **Unified Pipeline Available**: This module is a core component of the [Unified Pipeline](../README.md#unified-pipeline-runner-recommended). While it can be run independently, we recommend using `pipeline_runner.py` in the root directory for the complete workflow.
+
 ## 📋 Table of Contents
 1. [Project Overview](#project-overview)
 2. [Architecture & Design Philosophy](#architecture--design-philosophy)
@@ -795,9 +798,11 @@ ollama pull nomic-embed-text
 
 ## 🚀 Future Enhancements
 
-Potential improvements (not yet implemented):
+Potential improvements:
 
 1. **Pattern Detection**: Track recurring issues across multiple datasets
+2. **Advanced Cleaning**: (Implemented in v0.3)
+3. **Automated EDA**: (Implemented in v0.4)
 2. **Export Formats**: JSON/CSV export of analysis results
 3. **Custom Rules**: User-defined quality rules
 4. **Visualization**: Charts and graphs for trends

@@ -1,5 +1,8 @@
 # AI Data Science Employee v0.1
 
+> [!NOTE]
+> **Unified Pipeline Available**: This module has been integrated into the [Unified Pipeline](../README.md#unified-pipeline-runner-recommended). We recommend using `pipeline_runner.py` in the root directory for the complete experience (Profiling + Quality + Cleaning + EDA).
+
 A local AI agent that performs professional data analysis like a human Data Scientist/Analyst.
 
 ## 🎯 What This Does
@@ -143,14 +146,14 @@ v0.1 is successful when:
 - ✅ Non-technical person can understand it
 - ✅ Agent doesn't hallucinate (only uses real data)
 
-## 🛣️ Roadmap
+## Roadmap
 
-- **v0.1** (Current): Dataset understanding ✅
-- **v0.2** (Next): Answer analytical questions + code generation
-- **v0.3**: EDA with visualizations
-- **v0.4**: Data cleaning workflows
-- **v0.5+**: ML model building
-- **Later**: Power BI integration, Agent Lightning (RL training)
+- **v0.1** (Completed): Dataset understanding ✅
+- **v0.2** (Completed): Answer analytical questions + code generation ✅
+- **v0.3** (Completed): Data cleaning workflows ✅
+- **v0.4** (Completed): EDA with visualizations and insights ✅
+- **v0.5**: Automated Feature Engineering
+- **v0.6**: AutoML Integration
 
 ## 🔧 Technical Details
 
@@ -191,8 +194,7 @@ Prototype for demonstration. Use and modify as needed.
 
 ## 🤝 Next Steps
 
-1. Ensure Ollama is installed and running
-2. Test with 3-5 different CSVs
-3. Validate output quality
-4. Report results
-5. Move to v0.2 (question answering)
+1. **TRY THE UNIFIED PIPELINE**: Go to the project root and run `python pipeline_runner.py` for the full experience.
+2. Ensure Ollama is installed and running
+3. Test with 3-5 different CSVs
+4. Validate output quality

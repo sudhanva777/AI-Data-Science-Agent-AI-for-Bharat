@@ -47,7 +47,7 @@ The system follows enterprise-grade design principles: deterministic logic, modu
 
 The project has evolved through four major versions, each building upon the previous:
 
-### v0.1 — Data Profiler
+### [v0.1 — Data Profiler](./ds_agent_v0_1/README.md)
 
 **Purpose**: Professional dataset understanding and description
 
@@ -70,7 +70,7 @@ The project has evolved through four major versions, each building upon the prev
 
 ---
 
-### v0.2 — Quality Gatekeeper
+### [v0.2 — Quality Gatekeeper](./ds_agent_v0_2/README.md)
 
 **Purpose**: Deterministic data quality detection and scoring
 
@@ -115,7 +115,7 @@ Final Score: max(0.0, rounded_score)
 
 ---
 
-### v0.3 — Auto Remediation Engine
+### [v0.3 — Auto Remediation Engine](./ds_agent_v0.3/README_v03.md)
 
 **Purpose**: Safe, automated data cleaning with advanced rules
 
@@ -180,7 +180,7 @@ v0.3 (Auto Cleaner)
 
 ---
 
-### v0.4 — Automated EDA Agent ⭐ NEW
+### [v0.4 — Automated EDA Agent ⭐ NEW](./ds_agent_v0_4/modules/v0_4_eda_agent/README.md)
 
 **Purpose**: Human-like exploratory data analysis with LLM-powered insights
 

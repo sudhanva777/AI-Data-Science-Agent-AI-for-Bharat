@@ -76,6 +76,11 @@ ollama pull llama3.2
 
 ## 🚀 Quick Start
 
+> [!TIP]
+> **Unified Pipeline (Recommended)**: For the easiest experience, run `python pipeline_runner.py` from the project root. This automatically handles quality checks, cleaning, and EDA.
+
+### Standalone Usage
+
 ```python
 from modules.v0_4_eda_agent.core.eda_controller import EDAControllerAgent
 from modules.v0_4_eda_agent.config.eda_config import EDAConfig, AnalysisContext
