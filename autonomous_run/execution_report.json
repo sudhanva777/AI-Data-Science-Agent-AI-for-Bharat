@@ -1,0 +1,71 @@
+{
+  "status": "SUCCESS",
+  "run_id": "run_20260207_220102",
+  "timestamp": "2026-02-07T22:02:22.926682",
+  "duration_seconds": 80.36,
+  "dataset": {
+    "rows": 2252943,
+    "columns": 59,
+    "hash": "27a8fd89bfb9a20d"
+  },
+  "quality_gate": {
+    "passed": true,
+    "checks": {
+      "has_target": true,
+      "min_rows": true,
+      "target_not_constant": true,
+      "not_all_missing": true
+    }
+  },
+  "feature_engineering": {
+    "created": 46,
+    "selected": 4,
+    "time": 3.07
+  },
+  "model": {
+    "selected": null,
+    "cv_score": 0,
+    "test_score": null,
+    "models_evaluated": 3
+  },
+  "rl_optimization": {
+    "episodes": 1,
+    "recommendations": []
+  },
+  "explainability": {
+    "shap": false,
+    "importance": false
+  },
+  "artifacts": {
+    "model_path": "",
+    "report_path": "autonomous_run\\artifacts\\model_report.json",
+    "output_dir": "autonomous_run"
+  },
+  "api": {
+    "ready": false,
+    "endpoints": [],
+    "start_command": ""
+  },
+  "logs": [
+    "[22:01:56] [INFO]      \u2713 not_all_missing",
+    "[22:01:56] [INFO] \n\ud83e\uddf9 PHASE 4: Data Cleaning",
+    "[22:01:57] [INFO]    Dropped 2133879 rows with missing target",
+    "[22:01:57] [INFO]    \u2713 Cleaned data: 119064 rows",
+    "[22:01:57] [INFO] \n\ud83d\udd27 PHASE 5: Feature Engineering (v0.6)",
+    "[22:02:05] [INFO]    Problem type: multiclass_classification",
+    "[22:02:06] [INFO]    \u2713 Created 46 features",
+    "[22:02:08] [INFO]    \u2713 Selected 4 features",
+    "[22:02:08] [INFO] \n\ud83e\udd16 PHASE 6: AutoML Training (v0.7)",
+    "[22:02:08] [INFO]    Split: 83344 train, 23813 test",
+    "[22:02:22] [INFO]      LogisticRegression: 0.0000",
+    "[22:02:22] [INFO]      RandomForest: 0.0000",
+    "[22:02:22] [INFO]      GradientBoosting: 0.0000",
+    "[22:02:22] [INFO] \n\ud83c\udfae PHASE 7: RL Optimization (v0.8)",
+    "[22:02:22] [WARN]    \u26a0 RL optimization: 'RLOptimizedAutoML' object has no attribute 'get_recommendations'",
+    "[22:02:22] [INFO] \n\ud83d\udcc8 PHASE 8: Explainability",
+    "[22:02:22] [INFO] \n\ud83d\udcbe PHASE 9: Persisting Artifacts",
+    "[22:02:22] [INFO]    \u2713 MLflow run logged",
+    "[22:02:22] [INFO] \n\ud83c\udf10 PHASE 10: API Server & Health Check",
+    "[22:02:22] [WARN]    \u26a0 API not ready: No module named 'fastapi'"
+  ]
+}

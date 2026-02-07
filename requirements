@@ -6,3 +6,13 @@ statsmodels
 matplotlib 
 requests 
 pydantic
+
+# v0.6-v0.8 AutoML Dependencies
+xgboost
+lightgbm
+catboost
+optuna
+shap
+
+# Testing
+pytest

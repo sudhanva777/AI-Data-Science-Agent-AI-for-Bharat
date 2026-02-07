@@ -1,0 +1,559 @@
+# 🚀 FASTAPI DEPLOYMENT SERVER
+
+"""
+Production-ready REST API for AutoML pipeline
+Serves predictions and provides management endpoints
+"""
+
+from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks
+from fastapi.responses import JSONResponse, FileResponse
+from pydantic import BaseModel, Field
+from typing import List, Dict, Optional, Any
+import pandas as pd
+import joblib
+import json
+from pathlib import Path
+from datetime import datetime
+import uuid
+import numpy as np
+
+# Import your pipeline
+from main_pipeline_integrated import CompletePipeline
+from infrastructure.enhanced_qdrant_manager import EnhancedQdrantManager
+from infrastructure.mlflow_integration import AutoMLTracker
+
+# ==================== API Models ====================
+
+class PredictionRequest(BaseModel):
+    """Single prediction request"""
+    features: Dict[str, Any] = Field(..., description="Feature values as key-value pairs")
+    
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "features": {
+                    "age": 35,
+                    "income": 75000,
+                    "credit_score": 720,
+                    "category": "premium"
+                }
+            }
+        }
+
+
+class BatchPredictionRequest(BaseModel):
+    """Batch prediction request"""
+    instances: List[Dict[str, Any]] = Field(..., description="List of feature dictionaries")
+    
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "instances": [
+                    {"age": 35, "income": 75000, "credit_score": 720},
+                    {"age": 28, "income": 45000, "credit_score": 650}
+                ]
+            }
+        }
+
+
+class TrainingRequest(BaseModel):
+    """Training pipeline request"""
+    target_column: str = Field(..., description="Name of target column")
+    use_rl: bool = Field(default=True, description="Enable RL optimization")
+    insights_json: Optional[Dict] = Field(default=None, description="Optional pre-computed insights")
+
+
+class PredictionResponse(BaseModel):
+    """Prediction response"""
+    prediction: Any
+    probability: Optional[List[float]] = None
+    model_name: str
+    timestamp: str
+
+
+class BatchPredictionResponse(BaseModel):
+    """Batch prediction response"""
+    predictions: List[Any]
+    probabilities: Optional[List[List[float]]] = None
+    model_name: str
+    count: int
+    timestamp: str
+
+
+class TrainingResponse(BaseModel):
+    """Training response"""
+    job_id: str
+    status: str
+    message: str
+
+
+class JobStatus(BaseModel):
+    """Training job status"""
+    job_id: str
+    status: str  # queued, running, completed, failed
+    progress: int  # 0-100
+    result: Optional[Dict] = None
+    error: Optional[str] = None
+
+
+# ==================== FastAPI App ====================
+
+app = FastAPI(
+    title="AutoML API",
+    description="Production ML pipeline with AutoML, RL, and vector memory",
+    version="0.8.0"
+)
+
+# Global state
+MODELS = {}  # Loaded models cache
+JOBS = {}    # Training jobs status
+OUTPUT_DIR = Path("./api_outputs")
+OUTPUT_DIR.mkdir(exist_ok=True)
+
+# Infrastructure
+qdrant = EnhancedQdrantManager()
+mlflow_tracker = AutoMLTracker()
+
+
+# ==================== Utility Functions ====================
+
+def load_model(model_path: str = "./outputs/best_model.pkl"):
+    """Load trained model"""
+    if model_path not in MODELS:
+        if not Path(model_path).exists():
+            raise HTTPException(status_code=404, detail="Model not found. Train a model first.")
+        MODELS[model_path] = joblib.load(model_path)
+    return MODELS[model_path]
+
+
+def get_model_info(model_path: str = "./outputs/evaluation_report.json"):
+    """Get model metadata"""
+    if not Path(model_path).exists():
+        return {"model_name": "unknown"}
+    with open(model_path, 'r') as f:
+        return json.load(f)
+
+
+# ==================== Health & Info Endpoints ====================
+
+@app.get("/")
+async def root():
+    """Root endpoint"""
+    return {
+        "service": "AutoML API",
+        "version": "0.8.0",
+        "status": "healthy",
+        "endpoints": {
+            "health": "/health",
+            "predict": "/predict",
+            "batch_predict": "/predict/batch",
+            "train": "/train",
+            "models": "/models",
+            "jobs": "/jobs/{job_id}"
+        }
+    }
+
+
+@app.get("/health")
+async def health_check():
+    """Health check endpoint"""
+    
+    # Check Qdrant
+    try:
+        qdrant_health = qdrant.health_check()
+        qdrant_status = "healthy"
+    except Exception as e:
+        qdrant_health = {"error": str(e)}
+        qdrant_status = "unhealthy"
+    
+    # Check if model exists
+    model_exists = Path("./outputs/best_model.pkl").exists()
+    
+    return {
+        "status": "healthy" if (qdrant_status == "healthy" and model_exists) else "degraded",
+        "timestamp": datetime.now().isoformat(),
+        "components": {
+            "qdrant": qdrant_status,
+            "model_loaded": model_exists
+        },
+        "qdrant_collections": qdrant_health
+    }
+
+
+@app.get("/models")
+async def list_models():
+    """List available models"""
+    model_path = Path("./outputs/best_model.pkl")
+    
+    if not model_path.exists():
+        return {
+            "models": [],
+            "message": "No trained models found. Use /train endpoint first."
+        }
+    
+    info = get_model_info()
+    
+    return {
+        "models": [
+            {
+                "path": str(model_path),
+                "model_name": info.get('model_name', 'unknown'),
+                "metrics": info.get('metrics', {}),
+                "created": model_path.stat().st_mtime,
+                "size_mb": model_path.stat().st_size / (1024 * 1024)
+            }
+        ]
+    }
+
+
+# ==================== Prediction Endpoints ====================
+
+@app.post("/predict", response_model=PredictionResponse)
+async def predict(request: PredictionRequest):
+    """
+    Single prediction endpoint
+    
+    Example:
+    ```
+    POST /predict
+    {
+        "features": {
+            "age": 35,
+            "income": 75000,
+            "credit_score": 720
+        }
+    }
+    ```
+    """
+    try:
+        # Load model
+        model = load_model()
+        model_info = get_model_info()
+        
+        # Convert to DataFrame
+        df = pd.DataFrame([request.features])
+        
+        # Predict
+        prediction = model.predict(df)[0]
+        
+        # Get probability if classification
+        probability = None
+        if hasattr(model, 'predict_proba'):
+            probability = model.predict_proba(df)[0].tolist()
+        
+        return PredictionResponse(
+            prediction=prediction.item() if isinstance(prediction, np.generic) else prediction,
+            probability=probability,
+            model_name=model_info.get('model_name', 'unknown'),
+            timestamp=datetime.now().isoformat()
+        )
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Prediction failed: {str(e)}")
+
+
+@app.post("/predict/batch", response_model=BatchPredictionResponse)
+async def batch_predict(request: BatchPredictionRequest):
+    """
+    Batch prediction endpoint
+    
+    Example:
+    ```
+    POST /predict/batch
+    {
+        "instances": [
+            {"age": 35, "income": 75000},
+            {"age": 28, "income": 45000}
+        ]
+    }
+    ```
+    """
+    try:
+        # Load model
+        model = load_model()
+        model_info = get_model_info()
+        
+        # Convert to DataFrame
+        df = pd.DataFrame(request.instances)
+        
+        # Predict
+        predictions = model.predict(df)
+        
+        # Get probabilities if classification
+        probabilities = None
+        if hasattr(model, 'predict_proba'):
+            probabilities = model.predict_proba(df).tolist()
+        
+        return BatchPredictionResponse(
+            predictions=[p.item() if isinstance(p, np.generic) else p for p in predictions],
+            probabilities=probabilities,
+            model_name=model_info.get('model_name', 'unknown'),
+            count=len(predictions),
+            timestamp=datetime.now().isoformat()
+        )
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Batch prediction failed: {str(e)}")
+
+
+# ==================== Training Endpoints ====================
+
+async def run_training_job(job_id: str, data_path: str, target_col: str, 
+                          use_rl: bool, insights: Optional[Dict]):
+    """Background training task"""
+    try:
+        JOBS[job_id]['status'] = 'running'
+        JOBS[job_id]['progress'] = 10
+        
+        # Create pipeline
+        pipeline = CompletePipeline(use_existing_v05=True, use_rl=use_rl)
+        
+        JOBS[job_id]['progress'] = 30
+        
+        # Run pipeline
+        results = pipeline.run(
+            data_path=data_path,
+            target_col=target_col,
+            insights_path=None,  # TODO: handle insights
+            output_dir=str(OUTPUT_DIR / job_id)
+        )
+        
+        JOBS[job_id]['status'] = 'completed'
+        JOBS[job_id]['progress'] = 100
+        JOBS[job_id]['result'] = {
+            'model_name': results['model_name'],
+            'metrics': results['metrics'],
+            'output_dir': str(OUTPUT_DIR / job_id)
+        }
+        
+    except Exception as e:
+        JOBS[job_id]['status'] = 'failed'
+        JOBS[job_id]['error'] = str(e)
+
+
+@app.post("/train", response_model=TrainingResponse)
+async def train_model(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    target_column: str = None,
+    use_rl: bool = True
+):
+    """
+    Train new model
+    
+    Upload a CSV file and specify target column
+    Returns job_id for tracking progress
+    
+    Example:
+    ```
+    POST /train
+    Form data:
+        file: data.csv
+        target_column: "target"
+        use_rl: true
+    ```
+    """
+    if not target_column:
+        raise HTTPException(status_code=400, detail="target_column is required")
+    
+    # Save uploaded file
+    job_id = str(uuid.uuid4())
+    data_path = OUTPUT_DIR / job_id / "uploaded_data.csv"
+    data_path.parent.mkdir(exist_ok=True)
+    
+    with open(data_path, 'wb') as f:
+        content = await file.read()
+        f.write(content)
+    
+    # Initialize job
+    JOBS[job_id] = {
+        'job_id': job_id,
+        'status': 'queued',
+        'progress': 0,
+        'created': datetime.now().isoformat()
+    }
+    
+    # Start background training
+    background_tasks.add_task(
+        run_training_job,
+        job_id=job_id,
+        data_path=str(data_path),
+        target_col=target_column,
+        use_rl=use_rl,
+        insights=None
+    )
+    
+    return TrainingResponse(
+        job_id=job_id,
+        status='queued',
+        message=f"Training job started. Check status at /jobs/{job_id}"
+    )
+
+
+@app.get("/jobs/{job_id}", response_model=JobStatus)
+async def get_job_status(job_id: str):
+    """
+    Get training job status
+    
+    Example:
+    ```
+    GET /jobs/abc-123-def
+    ```
+    """
+    if job_id not in JOBS:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    return JobStatus(**JOBS[job_id])
+
+
+# ==================== Model Management ====================
+
+@app.get("/models/{job_id}/download")
+async def download_model(job_id: str):
+    """Download trained model"""
+    model_path = OUTPUT_DIR / job_id / "best_model.pkl"
+    
+    if not model_path.exists():
+        raise HTTPException(status_code=404, detail="Model not found")
+    
+    return FileResponse(
+        path=model_path,
+        filename=f"model_{job_id}.pkl",
+        media_type='application/octet-stream'
+    )
+
+
+@app.get("/models/{job_id}/report")
+async def get_model_report(job_id: str):
+    """Get model evaluation report"""
+    report_path = OUTPUT_DIR / job_id / "evaluation_report.json"
+    
+    if not report_path.exists():
+        raise HTTPException(status_code=404, detail="Report not found")
+    
+    with open(report_path, 'r') as f:
+        report = json.load(f)
+    
+    return JSONResponse(content=report)
+
+
+@app.get("/models/{job_id}/explanations")
+async def get_explanations(job_id: str):
+    """List explanation artifacts"""
+    exp_dir = OUTPUT_DIR / job_id / "explanations"
+    
+    if not exp_dir.exists():
+        raise HTTPException(status_code=404, detail="Explanations not found")
+    
+    files = list(exp_dir.glob("*.png")) + list(exp_dir.glob("*.json"))
+    
+    return {
+        "job_id": job_id,
+        "explanations": [
+            {
+                "filename": f.name,
+                "path": str(f),
+                "size_kb": f.stat().st_size / 1024,
+                "download_url": f"/models/{job_id}/explanations/{f.name}"
+            }
+            for f in files
+        ]
+    }
+
+
+@app.get("/models/{job_id}/explanations/{filename}")
+async def download_explanation(job_id: str, filename: str):
+    """Download explanation file"""
+    file_path = OUTPUT_DIR / job_id / "explanations" / filename
+    
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    return FileResponse(path=file_path)
+
+
+# ==================== Meta-Learning Endpoints ====================
+
+@app.get("/similar-runs")
+async def find_similar_runs(n_rows: int, n_cols: int, problem_type: str, top_k: int = 5):
+    """
+    Find similar AutoML runs based on dataset profile
+    
+    Example:
+    ```
+    GET /similar-runs?n_rows=5000&n_cols=20&problem_type=classification&top_k=5
+    ```
+    """
+    try:
+        profile = {
+            'n_rows': n_rows,
+            'n_cols': n_cols,
+            'problem_type': problem_type
+        }
+        
+        similar = qdrant.find_similar_automl_runs(profile, top_k=top_k)
+        
+        return {
+            "query_profile": profile,
+            "similar_runs": similar,
+            "count": len(similar)
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Search failed: {str(e)}")
+
+
+@app.get("/feature-strategies")
+async def find_feature_strategies(n_rows: int, n_cols: int, top_k: int = 3):
+    """
+    Find successful feature engineering strategies
+    
+    Example:
+    ```
+    GET /feature-strategies?n_rows=5000&n_cols=20&top_k=3
+    ```
+    """
+    try:
+        profile = {
+            'n_rows': n_rows,
+            'n_cols': n_cols
+        }
+        
+        strategies = qdrant.find_similar_feature_strategies(profile, top_k=top_k)
+        
+        return {
+            "query_profile": profile,
+            "strategies": strategies,
+            "count": len(strategies)
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Search failed: {str(e)}")
+
+
+# ==================== Monitoring Endpoints ====================
+
+@app.get("/metrics")
+async def get_metrics():
+    """Get API metrics"""
+    return {
+        "total_jobs": len(JOBS),
+        "completed_jobs": sum(1 for j in JOBS.values() if j['status'] == 'completed'),
+        "failed_jobs": sum(1 for j in JOBS.values() if j['status'] == 'failed'),
+        "models_cached": len(MODELS),
+        "qdrant_collections": qdrant.health_check()
+    }
+
+
+# ==================== Run Server ====================
+
+if __name__ == "__main__":
+    import uvicorn
+    
+    uvicorn.run(
+        "api_server:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=True,
+        log_level="info"
+    )

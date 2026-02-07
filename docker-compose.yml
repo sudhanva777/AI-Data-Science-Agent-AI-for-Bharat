@@ -1,0 +1,87 @@
+# Docker Compose for AutoML Pipeline
+version: '3.8'
+
+services:
+  # Main AutoML API
+  automl-api:
+    build: .
+    container_name: automl-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./qdrant_storage:/app/qdrant_storage
+      - ./mlruns:/app/mlruns
+      - ./outputs:/app/outputs
+      - ./api_outputs:/app/api_outputs
+      - ./databases:/app/databases
+    environment:
+      - MLFLOW_TRACKING_URI=file:///app/mlruns
+      - QDRANT_PATH=/app/qdrant_storage
+      - PYTHONUNBUFFERED=1
+    networks:
+      - automl-network
+    restart: unless-stopped
+  
+  # MLflow Tracking Server (optional)
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:latest
+    container_name: mlflow-server
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlflow/mlruns
+    command: >
+      mlflow server 
+      --host 0.0.0.0 
+      --port 5000 
+      --backend-store-uri file:///mlflow/mlruns 
+      --default-artifact-root file:///mlflow/mlruns
+    networks:
+      - automl-network
+    restart: unless-stopped
+  
+  # Prometheus (monitoring)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - automl-network
+    restart: unless-stopped
+    profiles:
+      - monitoring
+  
+  # Grafana (dashboards)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - automl-network
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    profiles:
+      - monitoring
+
+networks:
+  automl-network:
+    driver: bridge
+
+volumes:
+  prometheus-data:
+  grafana-data:
