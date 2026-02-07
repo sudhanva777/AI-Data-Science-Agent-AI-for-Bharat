@@ -2,12 +2,14 @@
 
 **Production-Grade Data Quality, Cleaning & Automated EDA System**
 
-[![Version](https://img.shields.io/badge/version-0.5-blue.svg)](https://github.com/sudhanva777/AI-Data-Science-Employee)
+[![Version](https://img.shields.io/badge/version-0.8-blue.svg)](https://github.com/sudhanva777/AI-Data-Science-Employee)
 [![Python](https://img.shields.io/badge/python-3.8+-green.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-production--ready-brightgreen.svg)]()
-[![Pipeline](https://img.shields.io/badge/pipeline-v0.1→v0.2→v0.3→v0.4→v0.5-purple.svg)]()
+[![Pipeline](https://img.shields.io/badge/pipeline-v0.1→v0.8-purple.svg)]()
 [![LLM](https://img.shields.io/badge/LLM-Ollama%20%7C%20Llama3-red.svg)](https://ollama.ai)
+[![AutoML](https://img.shields.io/badge/AutoML-Optuna%20%7C%20XGBoost%20%7C%20LightGBM-yellow.svg)]()
+[![RL](https://img.shields.io/badge/RL-Q--Learning%20%7C%20Bandits-cyan.svg)]()
 
 
 ---
@@ -45,7 +47,7 @@ The system follows enterprise-grade design principles: deterministic logic, modu
 
 ## 🏗️ Architecture Evolution
 
-The project has evolved through five major versions, each building upon the previous:
+The project has evolved through **eight major versions**, each building upon the previous:
 
 ### [v0.1 — Data Profiler](./ds_agent_v0_1/README.md)
 
@@ -265,7 +267,7 @@ EDAControllerAgent (Orchestrator)
 
 ---
 
-### [v0.5 — Insights & Recommendation Agent ⭐ NEW](./ds_agent_v0_5/README.md)
+### [v0.5 — Insights & Recommendation Agent](./ds_agent_v0_5/README.md)
 
 **Purpose**: Hybrid rule-based + LLM-powered insight generation with confidence scoring
 
@@ -311,6 +313,123 @@ EDAControllerAgent (Orchestrator)
   ]
 }
 ```
+
+---
+
+### [v0.6 — Feature Engineering Module ⭐ NEW](./ds_agent_v0_6/)
+
+**Purpose**: Insight-driven feature creation and intelligent feature selection
+
+**Capabilities**:
+
+#### Insight-Driven Feature Engineering
+- **Automatic Feature Creation**: Generates features from v0.5 insights (e.g., ratio features, interaction terms)
+- **Domain-Aware Transformations**: Smart encoding based on column characteristics
+- **Polynomial Features**: Automatic polynomial feature generation for key variables
+
+#### Three-Stage Feature Selection
+- **Filter Stage**: Variance threshold, correlation-based filtering
+- **Embedded Stage**: L1/L2 regularization, tree-based importance
+- **Wrapper Stage**: Recursive feature elimination (RFE)
+
+**Key Features**:
+- **Smart Categorical Encoding**: One-hot for low cardinality, target encoding for high cardinality
+- **Configurable Pipelines**: Customizable feature engineering workflows
+- **Integration with v0.5**: Automatically consumes insights to drive feature creation
+
+**Technology**:
+- scikit-learn for feature selection
+- Pandas for transformations
+- NumPy for numerical operations
+
+---
+
+### [v0.7 — AutoML Core Module ⭐ NEW](./ds_agent_v0_7/)
+
+**Purpose**: End-to-end automated machine learning with intelligent model selection
+
+**Capabilities**:
+
+#### Problem Detection & Data Splitting
+- **Problem Type Detection**: Auto-detect classification, regression, time-series
+- **Smart Data Splitting**: Stratified splits for classification, temporal splits for time-series
+
+#### Meta-Learning & Model Selection
+- **Meta-Learner**: Warm-start recommendations based on dataset characteristics
+- **Curated Model Pool**: Kaggle-winning algorithms (XGBoost, LightGBM, CatBoost, Random Forest)
+
+#### Training & Optimization
+- **Two-Stage Training**: Baseline models + Optuna hyperparameter tuning
+- **Voting Ensemble**: Automatic ensemble of top-performing models
+- **Cross-Validation**: Configurable k-fold validation strategies
+
+#### Explainability
+- **SHAP Integration**: Feature importance and model explanations
+- **Permutation Importance**: Model-agnostic feature rankings
+- **Decision Boundaries**: Visualization for classification tasks
+
+**Architecture**:
+```
+AutoML Pipeline
+├── ProblemDetector      - Classification/Regression/Time-series detection
+├── SmartDataSplitter    - Stratified/Temporal data splitting
+├── MetaLearner          - Warm-start model recommendations
+├── ModelPoolManager     - Curated algorithm pool
+├── TwoStageTrainer      - Baseline + Optuna tuning
+├── ModelEvaluator       - Performance metrics & ensemble
+└── ExplainabilityEngine - SHAP & feature importance
+```
+
+**Technology**:
+- Optuna for hyperparameter optimization
+- XGBoost, LightGBM, CatBoost, scikit-learn models
+- SHAP for explainability
+- MLflow for experiment tracking (optional)
+
+---
+
+### [v0.8 — RL Optimization Module ⭐ NEW](./ds_agent_v0_8/)
+
+**Purpose**: Self-improving AutoML with reinforcement learning for intelligent decision-making
+
+**Capabilities**:
+
+#### Experience-Driven Learning
+- **Experience Replay Buffer**: SARS (State-Action-Reward-State) storage for learning from past experiments
+- **Persistent Memory**: Store and retrieve successful configurations across sessions
+
+#### Intelligent Model Selection
+- **Contextual Bandits**: Explore-exploit model selection based on dataset context
+- **Upper Confidence Bound (UCB)**: Balances exploration of new models vs exploitation of proven performers
+
+#### Sequential Optimization
+- **Q-Learning Agent**: Learns optimal sequences of preprocessing and modeling decisions
+- **State Encoding**: Encodes dataset characteristics as RL states
+- **Reward Shaping**: Custom rewards based on model performance and training time
+
+#### RL-Optimized AutoML
+- **Orchestrated Pipeline**: RL agents control the full AutoML workflow
+- **Continuous Improvement**: Models improve over time as more experiments are run
+- **Transfer Learning**: Knowledge transfer between similar datasets
+
+**Architecture**:
+```
+RL-Optimized AutoML
+├── ExperienceReplayBuffer - Stores SARS tuples for learning
+├── ContextualBanditAgent  - Model selection with UCB exploration
+├── QLearningAgent         - Sequential decision optimization
+└── RLOptimizedAutoML      - Full pipeline orchestration with RL
+```
+
+**Key Features**:
+- **Epsilon-Greedy Exploration**: Configurable exploration vs exploitation
+- **Discount Factor Tuning**: Adjustable future reward considerations
+- **Batch Learning**: Efficient training from experience batches
+
+**Technology**:
+- NumPy for RL computations
+- JSON for experience persistence
+- Integration with v0.7 AutoML components
 
 ---
 
@@ -503,6 +622,46 @@ DS_agent/
 │   │       └── README.md              # Module documentation
 │   │
 │   └── requirements.txt               # Dependencies
+│
+├── ds_agent_v0_5/                     # Version 0.5: Insights & Recommendations
+│   └── ...
+│
+├── ds_agent_v0_6/                     # Version 0.6: Feature Engineering ⭐
+│   ├── __init__.py                    # Module exports
+│   ├── feature_engineering/
+│   │   ├── insight_driven_creator.py  # Insight-driven feature creation
+│   │   └── feature_selector.py        # Three-stage feature selection
+│   └── tests/
+│
+├── ds_agent_v0_7/                     # Version 0.7: AutoML Core ⭐
+│   ├── __init__.py                    # Module exports
+│   ├── automl/
+│   │   ├── problem_detector.py        # Problem type detection
+│   │   ├── data_splitter.py           # Smart data splitting
+│   │   ├── meta_learner.py            # Meta-learning recommendations
+│   │   ├── model_pool.py              # Curated model pool
+│   │   ├── trainer.py                 # Two-stage training
+│   │   ├── evaluator.py               # Model evaluation & ensembling
+│   │   └── explainability.py          # SHAP & feature importance
+│   └── tests/
+│
+├── ds_agent_v0_8/                     # Version 0.8: RL Optimization ⭐
+│   ├── __init__.py                    # Module exports
+│   ├── rl/
+│   │   ├── experience_buffer.py       # Experience replay buffer
+│   │   ├── contextual_bandit.py       # Contextual bandit model selection
+│   │   ├── q_learning_agent.py        # Q-learning for sequential decisions
+│   │   └── rl_automl.py               # RL-optimized AutoML orchestration
+│   └── tests/
+│
+├── infrastructure/                    # Shared infrastructure
+│   └── ...
+│
+├── autonomous_executor.py             # 🚀 Autonomous end-to-end execution
+├── main_automl_pipeline.py            # AutoML pipeline integration
+├── main_pipeline_integrated.py        # Complete integrated pipeline
+├── Dockerfile                         # Container deployment
+├── docker-compose.yml                 # Multi-container orchestration
 │
 └── venv/                              # Python virtual environment
 ```
@@ -732,26 +891,26 @@ Warnings:
 
 ## 🔮 Future Roadmap
 
-### v0.6 — AutoML Integration
-- Automated model selection
-- Hyperparameter optimization
-- Cross-validation strategies
-- Model performance comparison
-- Ensemble methods
-
-### v0.7 — API-Based Pipeline
-- RESTful API endpoints
-- Web interface for dataset upload
-- Real-time quality monitoring dashboard
+### v0.9 — API & Web Interface
+- RESTful API endpoints (FastAPI)
+- Web dashboard for dataset upload
+- Real-time quality monitoring
 - Batch processing API
 - Scheduled pipeline execution
 
-### v0.8+ — Advanced Features
-- Custom rule definition interface
-- ML-based anomaly detection (optional)
-- Integration with data warehouses
+### v1.0 — Production Deployment
+- Kubernetes deployment manifests
+- Horizontal scaling support
+- Advanced monitoring & alerting
+- Integration with cloud data warehouses (Snowflake, BigQuery)
 - Export to multiple formats (Parquet, JSON, Excel)
+
+### v1.1+ — Advanced Features
+- Custom rule definition interface
 - Real-time streaming data support
+- Multi-tenant architecture
+- Active learning for continuous improvement
+- Integration with MLOps platforms (MLflow, Kubeflow)
 
 ---
 
@@ -830,9 +989,9 @@ For issues, questions, or contributions, please [open an issue](https://github.c
 ---
 
 
-**Version**: 0.4  
-**Last Updated**: January 30, 2026  
-**Status**: ✅ Production-Ready
+**Version**: 0.8  
+**Last Updated**: February 7, 2026  
+**Status**: ✅ Production-Ready (Full AutoML + RL Optimization)
 
 ---
 
