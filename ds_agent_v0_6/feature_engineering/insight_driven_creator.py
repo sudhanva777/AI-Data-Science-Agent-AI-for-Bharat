@@ -83,6 +83,7 @@ class InsightDrivenFeatureEngineer:
         self.insights = self._load_insights()
         self.log = FeatureCreationLog()
         self.created_features: List[str] = []
+        self.tfidf_vectorizers: Dict[str, Any] = {}  # Store fitted vectorizers for inference
         
     def _load_insights(self) -> Dict:
         """Load insights from JSON file."""
@@ -554,32 +555,44 @@ class InsightDrivenFeatureEngineer:
         """
         from sklearn.feature_extraction.text import TfidfVectorizer
         
-        # Detect text columns
-        text_columns = []
-        for col in df.columns:
-            if df[col].dtype == 'object':
-                # Check if it looks like free text
-                unique_ratio = df[col].nunique() / len(df)
-                avg_length = df[col].astype(str).str.len().mean()
-                
-                # Text column: many unique values OR long average string length
-                if unique_ratio > 0.5 or avg_length > 50:
-                    text_columns.append(col)
+        # Check if we are in inference mode (vectorizers already fitted)
+        is_inference = len(self.tfidf_vectorizers) > 0
         
-        if not text_columns:
-            print("   ⚠️ No text columns detected for TF-IDF")
-            self.log.text_features = {
-                'enabled': False,
-                'reason': 'no_text_columns_detected'
-            }
-            return df
+        target_columns = []
         
-        print(f"   📝 Detected text columns: {text_columns}")
+        if is_inference:
+            # In inference, use columns we have vectorizers for
+            # (provided they exist in the current dataframe)
+            target_columns = [col for col in self.tfidf_vectorizers.keys() if col in df.columns]
+            if not target_columns:
+                return df
+            print(f"   📝 Applying pre-fitted TF-IDF to: {target_columns}")
+        else:
+            # In training, detect text columns
+            for col in df.columns:
+                if df[col].dtype == 'object':
+                    # Check if it looks like free text
+                    unique_ratio = df[col].nunique() / len(df)
+                    avg_length = df[col].astype(str).str.len().mean()
+                    
+                    # Text column: many unique values OR long average string length
+                    if unique_ratio > 0.5 or avg_length > 50:
+                        target_columns.append(col)
+                        
+            if not target_columns:
+                print("   ⚠️ No text columns detected for TF-IDF")
+                self.log.text_features = {
+                    'enabled': False,
+                    'reason': 'no_text_columns_detected'
+                }
+                return df
+            
+            print(f"   📝 Detected text columns: {target_columns}")
         
         tfidf_features_created = []
         source_columns = []
         
-        for col in text_columns:
+        for col in target_columns:
             try:
                 # Fill NaN with empty string
                 text_data = df[col].fillna('').astype(str)
@@ -588,17 +601,22 @@ class InsightDrivenFeatureEngineer:
                 if text_data.str.strip().str.len().sum() == 0:
                     continue
                 
-                # Create TF-IDF vectorizer
-                vectorizer = TfidfVectorizer(
-                    max_features=max_features,
-                    min_df=min_df,
-                    max_df=max_df,
-                    stop_words='english',
-                    ngram_range=(1, 2)  # Unigrams and bigrams
-                )
-                
-                # Fit and transform
-                tfidf_matrix = vectorizer.fit_transform(text_data)
+                if is_inference:
+                    # TRANSFORM ONLY (Inference)
+                    vectorizer = self.tfidf_vectorizers[col]
+                    tfidf_matrix = vectorizer.transform(text_data)
+                else:
+                    # FIT & TRANSFORM (Training)
+                    vectorizer = TfidfVectorizer(
+                        max_features=max_features,
+                        min_df=min_df,
+                        max_df=max_df,
+                        stop_words='english',
+                        ngram_range=(1, 2)  # Unigrams and bigrams
+                    )
+                    tfidf_matrix = vectorizer.fit_transform(text_data)
+                    # Store vectorizer for inference
+                    self.tfidf_vectorizers[col] = vectorizer
                 
                 # Create feature names
                 feature_names = [f"tfidf_{col}_{name}" for name in vectorizer.get_feature_names_out()]
@@ -618,24 +636,27 @@ class InsightDrivenFeatureEngineer:
                 
                 # Track created features
                 tfidf_features_created.extend(feature_names)
-                self.created_features.extend(feature_names)
+                if not is_inference:
+                    self.created_features.extend(feature_names)
                 source_columns.append(col)
                 
-                print(f"   ✓ Created {len(feature_names)} TF-IDF features from '{col}'")
+                mode_str = "Applied" if is_inference else "Created"
+                print(f"   ✓ {mode_str} {len(feature_names)} TF-IDF features from '{col}'")
                 
             except Exception as e:
                 print(f"   ⚠️ TF-IDF extraction failed for '{col}': {e}")
                 continue
         
-        # Log text feature extraction
-        self.log.text_features = {
-            'enabled': len(tfidf_features_created) > 0,
-            'method': 'tfidf',
-            'source_columns': source_columns,
-            'max_features': max_features,
-            'features_created': tfidf_features_created,
-            'total_features': len(tfidf_features_created)
-        }
+        # Log text feature extraction (update log even in inference if needed, but primarily for training)
+        if not is_inference:
+            self.log.text_features = {
+                'enabled': len(tfidf_features_created) > 0,
+                'method': 'tfidf',
+                'source_columns': source_columns,
+                'max_features': max_features,
+                'features_created': tfidf_features_created,
+                'total_features': len(tfidf_features_created)
+            }
         
         return df
     

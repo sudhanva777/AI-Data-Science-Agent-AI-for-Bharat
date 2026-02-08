@@ -730,52 +730,112 @@ POST /predict/batch
 
 ## 📁 Project Structure
 
+### Active Production Components
+
 ```
 DS_agent/
 │
-├── README.md                          # This file
-├── main_pipeline_integrated.py        # 🚀 Complete integrated pipeline
-├── api_server.py                      # 🌐 FastAPI production server
-├── inference_bundle.py                # 📦 Bundled preprocessing + model
-├── generate_plots.py                  # 📊 Visualization generator
+├── 🚀 Core Execution Files
+│   ├── main_pipeline_integrated.py    # PRIMARY: Complete end-to-end pipeline
+│   ├── api_server.py                  # FastAPI production server
+│   ├── inference_bundle.py            # Bundled preprocessing + model
+│   └── generate_plots.py              # Visualization generator
 │
-├── dashboard/                         # 📱 Streamlit dashboard
-│   └── app.py                         # Interactive web UI
+├── 📱 Dashboard
+│   └── dashboard/
+│       └── app.py                     # Streamlit interactive UI
 │
-├── infrastructure/                    # 🏗️ Shared infrastructure
-│   ├── mlflow_integration.py          # MLflow experiment tracking
-│   └── enhanced_qdrant_manager.py     # Qdrant vector storage
+├── 🏗️ Infrastructure (REQUIRED)
+│   └── infrastructure/
+│       ├── enhanced_qdrant_manager.py # Vector storage
+│       └── mlflow_integration.py      # Experiment tracking
 │
-├── ds_agent_v0_1/                     # v0.1: Data Profiler
-├── ds_agent_v0_2/                     # v0.2: Quality Gatekeeper
-├── ds_agent_v0.3/                     # v0.3: Auto Remediation
-├── ds_agent_v0_4/                     # v0.4: Automated EDA
-├── ds_agent_v0_5/                     # v0.5: Insights & Recommendations
-├── ds_agent_v0_6/                     # v0.6: Feature Engineering
-│   └── feature_engineering/
-│       ├── insight_driven_creator.py  # Feature creation + TF-IDF
-│       └── feature_selector.py        # Three-stage selection
-├── ds_agent_v0_7/                     # v0.7: AutoML Core
-│   └── automl/
-│       ├── problem_detector.py
-│       ├── trainer.py
-│       └── explainability.py
-├── ds_agent_v0_8/                     # v0.8: RL Optimization
-│   └── rl/
-│       ├── contextual_bandit.py
-│       └── q_learning_agent.py
+├── ⚙️ Active ML Modules (v0.6, v0.7, v0.8)
+│   ├── ds_agent_v0_6/                 # ✅ Feature Engineering
+│   │   └── feature_engineering/
+│   │       ├── insight_driven_creator.py  # Feature creation + TF-IDF
+│   │       └── feature_selector.py        # Three-stage selection
+│   │
+│   ├── ds_agent_v0_7/                 # ✅ AutoML Core
+│   │   └── automl/
+│   │       ├── problem_detector.py
+│   │       ├── data_splitter.py
+│   │       ├── meta_learner.py
+│   │       ├── model_pool.py
+│   │       ├── trainer.py
+│   │       ├── evaluator.py
+│   │       └── explainability.py
+│   │
+│   └── ds_agent_v0_8/                 # ✅ RL Optimization
+│       └── rl/
+│           ├── experience_buffer.py
+│           ├── contextual_bandit.py
+│           ├── q_learning_agent.py
+│           └── rl_automl.py
 │
-├── datasets/                          # Sample datasets
-├── outputs/                           # Training run outputs
-│   └── run_YYYYMMDD_HHMMSS/
-│       ├── model_bundle.pkl           # 📦 Production artifact
-│       ├── best_model.pkl             # Legacy model
-│       ├── run_metadata.json          # Complete metadata
-│       └── plots/                     # Generated visualizations
+├── 📊 Outputs & Data
+│   ├── outputs/                       # Training run outputs
+│   │   └── run_YYYYMMDD_HHMMSS/
+│   │       ├── model_bundle.pkl       # 📦 Production artifact
+│   │       ├── best_model.pkl         # Legacy model
+│   │       ├── run_metadata.json      # Complete metadata
+│   │       └── plots/                 # Generated visualizations
+│   │
+│   └── datasets/                      # Sample datasets
 │
-├── Dockerfile                         # Container deployment
-├── docker-compose.yml                 # Multi-container orchestration
-└── requirements.txt                   # Python dependencies
+├── 🧪 Tests
+│   └── tests/
+│       ├── test_v0_6_unit.py
+│       ├── test_v0_7_unit.py
+│       └── test_v0_8_unit.py
+│
+├── 🔧 Utilities
+│   ├── shared/                        # Shared utilities
+│   │   └── mem0_config.py
+│   └── utils/                         # Helper functions
+│
+├── 🐳 Deployment
+│   ├── Dockerfile
+│   ├── docker-compose.yml
+│   └── requirements.txt
+│
+└── 📚 Documentation
+    ├── README.md                      # This file
+    └── RELEASE_v1.0.md               # Release notes
+```
+
+---
+
+### Historical Components (Not in Active Execution Path)
+
+> **Note**: These versions (v0.1 - v0.5) are preserved for historical reference and educational purposes. They are **not imported** by the main production pipeline (`main_pipeline_integrated.py`).
+
+```
+DS_agent/
+│
+├── 📦 Archived Versions (Educational Reference)
+│   ├── ds_agent_v0_1/                 # Data Profiler
+│   ├── ds_agent_v0_2/                 # Quality Gatekeeper
+│   ├── ds_agent_v0.3/                 # Auto Remediation
+│   ├── ds_agent_v0_4/                 # Automated EDA
+│   └── ds_agent_v0_5/                 # Insights & Recommendations
+│
+└── 🔄 Alternative Runners (Optional)
+    ├── pipeline_runner.py             # v0.1→v0.4 unified pipeline
+    ├── main_automl_pipeline.py        # Standalone AutoML
+    └── autonomous_executor.py         # Autonomous execution
+```
+
+**Active Execution Path**:
+```
+main_pipeline_integrated.py
+├── ds_agent_v0_6/ ✅
+├── ds_agent_v0_7/ ✅
+├── ds_agent_v0_8/ ✅ (when --use-rl)
+├── infrastructure/ ✅
+└── inference_bundle.py ✅
+
+api_server.py + dashboard/app.py ✅
 ```
 
 ---
@@ -811,3 +871,4 @@ For issues, questions, or contributions, please [open an issue](https://github.c
 ---
 
 *This project demonstrates production-grade ML platform engineering, including end-to-end automation, LLM integration, reinforcement learning, and production deployment. It reflects strong skills in data engineering, system design, ML operations, and applied AI architecture.*
+
