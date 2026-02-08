@@ -41,10 +41,12 @@ class VotingEnsemble:
         Classification: Majority vote
         Regression: Average
         """
-        # Handle NaN and inf
+        # Handle NaN and inf - select only numeric columns
         X_clean = X.copy()
-        X_clean = X_clean.replace([np.inf, -np.inf], np.nan)
-        X_clean = X_clean.fillna(X_clean.median())
+        numeric_cols = X_clean.select_dtypes(include=[np.number]).columns
+        X_clean[numeric_cols] = X_clean[numeric_cols].replace([np.inf, -np.inf], np.nan)
+        X_clean[numeric_cols] = X_clean[numeric_cols].fillna(X_clean[numeric_cols].median())
+        X_clean = X_clean.select_dtypes(include=[np.number])
         
         predictions = np.array([model.predict(X_clean) for model in self.models])
         
@@ -63,10 +65,12 @@ class VotingEnsemble:
         if 'classification' not in self.problem_type:
             raise ValueError("predict_proba only available for classification")
         
-        # Handle NaN and inf
+        # Handle NaN and inf - select only numeric columns
         X_clean = X.copy()
-        X_clean = X_clean.replace([np.inf, -np.inf], np.nan)
-        X_clean = X_clean.fillna(X_clean.median())
+        numeric_cols = X_clean.select_dtypes(include=[np.number]).columns
+        X_clean[numeric_cols] = X_clean[numeric_cols].replace([np.inf, -np.inf], np.nan)
+        X_clean[numeric_cols] = X_clean[numeric_cols].fillna(X_clean[numeric_cols].median())
+        X_clean = X_clean.select_dtypes(include=[np.number])
         
         probas = []
         for model in self.models:
@@ -124,10 +128,12 @@ class ModelEvaluator:
         print("MODEL EVALUATION")
         print("=" * 60)
         
-        # Handle NaN and inf
+        # Handle NaN and inf - select only numeric columns
         X_test_clean = X_test.copy()
-        X_test_clean = X_test_clean.replace([np.inf, -np.inf], np.nan)
-        X_test_clean = X_test_clean.fillna(X_test_clean.median())
+        numeric_cols = X_test_clean.select_dtypes(include=[np.number]).columns
+        X_test_clean[numeric_cols] = X_test_clean[numeric_cols].replace([np.inf, -np.inf], np.nan)
+        X_test_clean[numeric_cols] = X_test_clean[numeric_cols].fillna(X_test_clean[numeric_cols].median())
+        X_test_clean = X_test_clean.select_dtypes(include=[np.number])
         
         results = {}
         

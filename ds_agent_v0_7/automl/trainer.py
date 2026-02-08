@@ -71,10 +71,12 @@ class TwoStageTrainer:
         print(f"CV Folds: {cv}")
         print(f"Scoring: {scoring}")
         
-        # Handle NaN and inf values
+        # Handle NaN and inf values - select only numeric columns
         X_train_clean = X_train.copy()
-        X_train_clean = X_train_clean.replace([np.inf, -np.inf], np.nan)
-        X_train_clean = X_train_clean.fillna(X_train_clean.median())
+        numeric_cols = X_train_clean.select_dtypes(include=[np.number]).columns
+        X_train_clean[numeric_cols] = X_train_clean[numeric_cols].replace([np.inf, -np.inf], np.nan)
+        X_train_clean[numeric_cols] = X_train_clean[numeric_cols].fillna(X_train_clean[numeric_cols].median())
+        X_train_clean = X_train_clean.select_dtypes(include=[np.number])
         
         for model_name in priority_order:
             print(f"\n📊 Training {model_name}...")
@@ -160,10 +162,12 @@ class TwoStageTrainer:
         print(f"Selected: {', '.join(top_models)}")
         print(f"Trials per model: {n_trials}")
         
-        # Handle NaN and inf values
+        # Handle NaN and inf values - select only numeric columns
         X_train_clean = X_train.copy()
-        X_train_clean = X_train_clean.replace([np.inf, -np.inf], np.nan)
-        X_train_clean = X_train_clean.fillna(X_train_clean.median())
+        numeric_cols = X_train_clean.select_dtypes(include=[np.number]).columns
+        X_train_clean[numeric_cols] = X_train_clean[numeric_cols].replace([np.inf, -np.inf], np.nan)
+        X_train_clean[numeric_cols] = X_train_clean[numeric_cols].fillna(X_train_clean[numeric_cols].median())
+        X_train_clean = X_train_clean.select_dtypes(include=[np.number])
         
         tuned_results = {}
         
@@ -238,10 +242,12 @@ class TwoStageTrainer:
         print("Training Final Models")
         print("=" * 60)
         
-        # Handle NaN and inf values
+        # Handle NaN and inf values - select only numeric columns
         X_train_clean = X_train.copy()
-        X_train_clean = X_train_clean.replace([np.inf, -np.inf], np.nan)
-        X_train_clean = X_train_clean.fillna(X_train_clean.median())
+        numeric_cols = X_train_clean.select_dtypes(include=[np.number]).columns
+        X_train_clean[numeric_cols] = X_train_clean[numeric_cols].replace([np.inf, -np.inf], np.nan)
+        X_train_clean[numeric_cols] = X_train_clean[numeric_cols].fillna(X_train_clean[numeric_cols].median())
+        X_train_clean = X_train_clean.select_dtypes(include=[np.number])
         
         for model_name, result in self.results.items():
             if 'error' in result:

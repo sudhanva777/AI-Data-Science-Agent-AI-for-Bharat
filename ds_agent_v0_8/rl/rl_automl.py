@@ -402,8 +402,11 @@ class RLOptimizedAutoML:
                 start = time.time()
                 
                 X_clean = X.copy()
-                X_clean = X_clean.replace([np.inf, -np.inf], np.nan)
-                X_clean = X_clean.fillna(X_clean.median())
+                # Select only numeric columns for imputation and training
+                numeric_cols = X_clean.select_dtypes(include=[np.number]).columns
+                X_clean[numeric_cols] = X_clean[numeric_cols].replace([np.inf, -np.inf], np.nan)
+                X_clean[numeric_cols] = X_clean[numeric_cols].fillna(X_clean[numeric_cols].median())
+                X_clean = X_clean.select_dtypes(include=[np.number])
                 
                 scores = cross_val_score(
                     clone(model), X_clean, y,

@@ -1,0 +1,63 @@
+{
+  "stage1_filter": {
+    "method": "variance + correlation",
+    "initial_features": 24,
+    "variance_threshold": 0.01,
+    "variance_removed": [
+      "Actual\u00a0gross_freq",
+      "Adjusted\u00a0gross (in 2022 dollars)_freq",
+      "Tour title_freq",
+      "Year(s)_freq",
+      "Average gross_freq",
+      "Ref._freq"
+    ],
+    "correlation_threshold": 0.95,
+    "correlation_removed": [
+      "Shows_sqrt"
+    ],
+    "remaining_features": 17
+  },
+  "stage2_embedded": {
+    "method": "random_forest_xgboost_importance",
+    "initial_features": 2,
+    "importance_threshold": 0.8,
+    "kept_features": [
+      "Shows",
+      "Shows_log"
+    ],
+    "removed_features": [],
+    "feature_importances": {
+      "Shows": 0.7543820580269232,
+      "Shows_log": 0.2456179419730769
+    },
+    "remaining_features": 17
+  },
+  "stage3_wrapper": {
+    "skipped": true,
+    "reason": "already_optimal",
+    "current_features": 2,
+    "threshold": 50
+  },
+  "final_features": [
+    "Shows",
+    "Shows_log",
+    "All Time Peak",
+    "Peak_1[20]",
+    "Peak_1[4]",
+    "Peak_2[10]",
+    "Peak_2[4]",
+    "Peak_2[7]",
+    "Peak_2[c]",
+    "Artist_Beyonc\u00e9",
+    "Artist_Celine Dion",
+    "Artist_Cher",
+    "Artist_Katy Perry",
+    "Artist_Lady Gaga",
+    "Artist_Madonna",
+    "Artist_Pink",
+    "Artist_Taylor Swift"
+  ],
+  "summary": {
+    "total_selected": 17
+  }
+}

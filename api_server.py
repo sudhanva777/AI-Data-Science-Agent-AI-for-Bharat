@@ -125,7 +125,8 @@ app.add_middleware(
 )
 
 # Global state
-MODELS = {}  # Loaded models cache
+MODELS = {}  # Loaded models cache (legacy)
+BUNDLES = {}  # Loaded inference bundles (production)
 JOBS = {}    # Training jobs status
 OUTPUT_DIR = Path("./api_outputs")
 OUTPUT_DIR.mkdir(exist_ok=True)
@@ -133,6 +134,7 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 # Infrastructure (lazy init)
 _qdrant = None
 _mlflow = None
+_active_bundle = None  # Currently loaded bundle for /predict
 
 
 def get_qdrant():
@@ -161,8 +163,39 @@ def get_mlflow():
 
 # ==================== Utility Functions ====================
 
+def load_bundle(run_path: str = "./outputs"):
+    """
+    Load inference bundle (production-grade).
+    
+    WHY BUNDLE?: The bundle contains BOTH the preprocessor and model,
+    ensuring inference uses the EXACT same transformations as training.
+    """
+    global _active_bundle
+    
+    # If already loaded, return cached
+    if run_path in BUNDLES:
+        _active_bundle = BUNDLES[run_path]
+        return _active_bundle
+    
+    # Look for bundle
+    bundle_path = Path(run_path) / "model_bundle.pkl"
+    
+    if bundle_path.exists():
+        # Production path: use bundle
+        from inference_bundle import InferenceBundle
+        bundle = InferenceBundle.load(bundle_path)
+        BUNDLES[run_path] = bundle
+        _active_bundle = bundle
+        print(f"✓ Loaded inference bundle: {bundle_path}")
+        return bundle
+    else:
+        # Backward compatibility: no bundle, return None
+        print(f"⚠️ No bundle found at {bundle_path}, falling back to legacy mode")
+        return None
+
+
 def load_model(model_path: str = "./outputs/best_model.pkl"):
-    """Load trained model."""
+    """Load trained model (legacy fallback)."""
     if model_path not in MODELS:
         if not Path(model_path).exists():
             raise HTTPException(status_code=404, detail="Model not found. Train a model first.")
@@ -258,46 +291,81 @@ async def list_models():
 @app.post("/predict", response_model=PredictionResponse)
 async def predict(request: PredictionRequest):
     """
-    Single prediction endpoint
+    Single prediction endpoint.
+    
+    PRODUCTION MODE: Accepts RAW input features (before preprocessing).
+    The same preprocessing pipeline used during training is applied automatically.
+    
+    LEGACY MODE: If no bundle exists, expects pre-processed features.
     
     Example:
     ```
     POST /predict
     {
         "features": {
-            "age": 35,
-            "income": 75000,
-            "credit_score": 720
+            "show_id": "s100",
+            "type": "Movie",
+            "title": "Example Movie",
+            "release_year": 2020,
+            "rating": "PG-13",
+            "duration": "90 min",
+            ...
         }
     }
     ```
     """
     try:
-        # Load model
-        model = load_model()
-        model_info = get_model_info()
+        # Try to load bundle (production mode)
+        bundle = load_bundle("./outputs")
         
-        # Convert to DataFrame
-        df = pd.DataFrame([request.features])
-        
-        # Handle missing/inf values
-        df = df.replace([np.inf, -np.inf], np.nan)
-        df = df.fillna(0)
-        
-        # Predict
-        prediction = model.predict(df)[0]
-        
-        # Get probability if classification
-        probability = None
-        if hasattr(model, 'predict_proba'):
-            probability = model.predict_proba(df)[0].tolist()
-        
-        return PredictionResponse(
-            prediction=prediction.item() if isinstance(prediction, np.generic) else prediction,
-            probability=probability,
-            model_name=model_info.get('model_name', 'unknown'),
-            timestamp=datetime.now().isoformat()
-        )
+        if bundle is not None:
+            # PRODUCTION: Use bundle (applies preprocessing)
+            df = pd.DataFrame([request.features])
+            
+            # Validate input
+            validation = bundle.validate_input(df)
+            if not validation["valid"]:
+                raise HTTPException(
+                    status_code=400, 
+                    detail=f"Input validation failed: {validation['errors']}"
+                )
+            
+            # Predict using bundle (preprocessing + model)
+            prediction = bundle.predict(df, validate=False)[0]
+            
+            # Get probabilities if available
+            probability = None
+            proba = bundle.predict_proba(df, validate=False)
+            if proba is not None:
+                probability = proba[0].tolist()
+            
+            return PredictionResponse(
+                prediction=prediction.item() if isinstance(prediction, np.generic) else prediction,
+                probability=probability,
+                model_name=bundle.model_name,
+                timestamp=datetime.now().isoformat()
+            )
+        else:
+            # LEGACY: Use raw model (no preprocessing)
+            model = load_model()
+            model_info = get_model_info()
+            
+            df = pd.DataFrame([request.features])
+            df = df.replace([np.inf, -np.inf], np.nan)
+            df = df.fillna(0)
+            
+            prediction = model.predict(df)[0]
+            
+            probability = None
+            if hasattr(model, 'predict_proba'):
+                probability = model.predict_proba(df)[0].tolist()
+            
+            return PredictionResponse(
+                prediction=prediction.item() if isinstance(prediction, np.generic) else prediction,
+                probability=probability,
+                model_name=model_info.get('model_name', 'unknown'),
+                timestamp=datetime.now().isoformat()
+            )
     
     except HTTPException:
         raise
@@ -308,46 +376,75 @@ async def predict(request: PredictionRequest):
 @app.post("/predict/batch", response_model=BatchPredictionResponse)
 async def batch_predict(request: BatchPredictionRequest):
     """
-    Batch prediction endpoint
+    Batch prediction endpoint.
+    
+    PRODUCTION MODE: Accepts RAW input features (before preprocessing).
+    The same preprocessing pipeline used during training is applied automatically.
     
     Example:
     ```
     POST /predict/batch
     {
         "instances": [
-            {"age": 35, "income": 75000},
-            {"age": 28, "income": 45000}
+            {"type": "Movie", "release_year": 2020, "rating": "PG-13", ...},
+            {"type": "TV Show", "release_year": 2021, "rating": "TV-MA", ...}
         ]
     }
     ```
     """
     try:
-        # Load model
-        model = load_model()
-        model_info = get_model_info()
+        # Try to load bundle (production mode)
+        bundle = load_bundle("./outputs")
         
-        # Convert to DataFrame
-        df = pd.DataFrame(request.instances)
-        
-        # Handle missing/inf values
-        df = df.replace([np.inf, -np.inf], np.nan)
-        df = df.fillna(0)
-        
-        # Predict
-        predictions = model.predict(df)
-        
-        # Get probabilities if classification
-        probabilities = None
-        if hasattr(model, 'predict_proba'):
-            probabilities = model.predict_proba(df).tolist()
-        
-        return BatchPredictionResponse(
-            predictions=[p.item() if isinstance(p, np.generic) else p for p in predictions],
-            probabilities=probabilities,
-            model_name=model_info.get('model_name', 'unknown'),
-            count=len(predictions),
-            timestamp=datetime.now().isoformat()
-        )
+        if bundle is not None:
+            # PRODUCTION: Use bundle
+            df = pd.DataFrame(request.instances)
+            
+            # Validate input
+            validation = bundle.validate_input(df)
+            if not validation["valid"]:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Input validation failed: {validation['errors']}"
+                )
+            
+            # Predict using bundle
+            predictions = bundle.predict(df, validate=False)
+            
+            probabilities = None
+            proba = bundle.predict_proba(df, validate=False)
+            if proba is not None:
+                probabilities = proba.tolist()
+            
+            return BatchPredictionResponse(
+                predictions=[p.item() if isinstance(p, np.generic) else p for p in predictions],
+                probabilities=probabilities,
+                model_name=bundle.model_name,
+                count=len(predictions),
+                timestamp=datetime.now().isoformat()
+            )
+        else:
+            # LEGACY: Use raw model
+            model = load_model()
+            model_info = get_model_info()
+            
+            df = pd.DataFrame(request.instances)
+            df = df.replace([np.inf, -np.inf], np.nan)
+            df = df.fillna(0)
+            
+            predictions = model.predict(df)
+            
+            probabilities = None
+            if hasattr(model, 'predict_proba'):
+                probabilities = model.predict_proba(df).tolist()
+            
+            return BatchPredictionResponse(
+                predictions=[p.item() if isinstance(p, np.generic) else p for p in predictions],
+                probabilities=probabilities,
+                model_name=model_info.get('model_name', 'unknown'),
+                count=len(predictions),
+                timestamp=datetime.now().isoformat()
+            )
     
     except HTTPException:
         raise

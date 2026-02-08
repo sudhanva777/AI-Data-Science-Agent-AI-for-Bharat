@@ -1,0 +1,61 @@
+{
+  "run_id": "run_20260208_101757",
+  "timestamp": "2026-02-08T10:19:12.922963",
+  "status": "completed",
+  "config": {
+    "use_rl": true,
+    "use_existing_v05": true
+  },
+  "data": {
+    "source_path": "D:\\DS_agent\\datasets\\upload_20260208_101757.csv",
+    "source_hash": "sha256:291812be5686fedd",
+    "target_column": "country",
+    "feature_columns": [
+      "year",
+      "life_exp",
+      "hdi_index",
+      "co2_consump",
+      "gdp",
+      "services",
+      "life_exp_div_hdi_index",
+      "life_exp_div_services",
+      "life_exp_minus_services",
+      "co2_consump_log",
+      "gdp_log",
+      "continent_Asia",
+      "continent_Europe",
+      "continent_North America",
+      "continent_Oceania",
+      "continent_South America"
+    ],
+    "n_features": 16,
+    "n_samples": 3675
+  },
+  "preprocessing": {
+    "features_created": 21,
+    "features_selected": 16,
+    "selection_log": "D:\\DS_agent\\outputs\\run_20260208_101757\\feature_selection_log.json",
+    "creation_log": "D:\\DS_agent\\outputs\\run_20260208_101757\\feature_creation_log.json",
+    "text_features": {
+      "enabled": false,
+      "reason": "no_text_columns_detected"
+    }
+  },
+  "model": {
+    "name": "LogisticRegression",
+    "problem_type": "multiclass_classification"
+  },
+  "metrics": {
+    "score": NaN
+  },
+  "artifacts": {
+    "model": "best_model.pkl",
+    "evaluation_report": "evaluation_report.json",
+    "feature_creation_log": "feature_creation_log.json",
+    "feature_selection_log": "feature_selection_log.json",
+    "run_metadata": "run_metadata.json"
+  },
+  "timing": {
+    "total_seconds": 75.05595326423645
+  }
+}

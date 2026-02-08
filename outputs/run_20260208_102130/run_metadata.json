@@ -1,0 +1,65 @@
+{
+  "run_id": "run_20260208_102130",
+  "timestamp": "2026-02-08T10:21:59.300437",
+  "status": "completed",
+  "config": {
+    "use_rl": true,
+    "use_existing_v05": true
+  },
+  "data": {
+    "source_path": "D:\\DS_agent\\datasets\\upload_20260208_102130.csv",
+    "source_hash": "sha256:aa5a48160ce958ce",
+    "target_column": "Rank",
+    "feature_columns": [
+      "Shows",
+      "Shows_log",
+      "All Time Peak",
+      "Peak_1[20]",
+      "Peak_1[4]",
+      "Peak_2[10]",
+      "Peak_2[4]",
+      "Peak_2[7]",
+      "Peak_2[c]",
+      "Artist_Beyonc\u00e9",
+      "Artist_Celine Dion",
+      "Artist_Cher",
+      "Artist_Katy Perry",
+      "Artist_Lady Gaga",
+      "Artist_Madonna",
+      "Artist_Pink",
+      "Artist_Taylor Swift"
+    ],
+    "n_features": 17,
+    "n_samples": 20
+  },
+  "preprocessing": {
+    "features_created": 22,
+    "features_selected": 17,
+    "selection_log": "D:\\DS_agent\\outputs\\run_20260208_102130\\feature_selection_log.json",
+    "creation_log": "D:\\DS_agent\\outputs\\run_20260208_102130\\feature_creation_log.json",
+    "text_features": {
+      "enabled": false,
+      "reason": "no_text_columns_detected"
+    }
+  },
+  "model": {
+    "name": "LightGBM",
+    "problem_type": "time_series_regression"
+  },
+  "metrics": {
+    "rmse": 11.127736994207083,
+    "mae": 11.071428571428571,
+    "r2": -98.0612244897959,
+    "mape": 59.698019558700665
+  },
+  "artifacts": {
+    "model": "best_model.pkl",
+    "evaluation_report": "evaluation_report.json",
+    "feature_creation_log": "feature_creation_log.json",
+    "feature_selection_log": "feature_selection_log.json",
+    "run_metadata": "run_metadata.json"
+  },
+  "timing": {
+    "total_seconds": 28.495202779769897
+  }
+}

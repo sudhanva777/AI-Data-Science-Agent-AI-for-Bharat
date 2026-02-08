@@ -1,0 +1,18 @@
+{
+  "year": 0.014423174602768318,
+  "continent_Asia": 0.008431674390515469,
+  "life_exp_div_hdi_index": 0.006855106924276993,
+  "gdp": 0.004960967550470937,
+  "continent_Europe": 0.004035273788617037,
+  "continent_South America": 0.001812055946785754,
+  "services": 0.0014206666528903148,
+  "life_exp": 0.001080063510980925,
+  "life_exp_minus_services": 0.00034060314190942337,
+  "continent_Oceania": 0.0003272957953956405,
+  "gdp_log": 0.00015604529176422885,
+  "co2_consump": 0.0001555967552134335,
+  "co2_consump_log": 9.502111878583014e-05,
+  "continent_North America": 4.18453279888706e-05,
+  "hdi_index": 2.7724509609509232e-05,
+  "life_exp_div_services": 1.9261254416369076e-05
+}

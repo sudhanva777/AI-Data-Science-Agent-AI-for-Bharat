@@ -1,0 +1,52 @@
+{
+  "run_id": "run_20260208_092434",
+  "timestamp": "2026-02-08T09:24:44.780323",
+  "status": "completed",
+  "config": {
+    "use_rl": true,
+    "use_existing_v05": true
+  },
+  "data": {
+    "source_path": "datasets/netflix_titles.csv",
+    "source_hash": "sha256:df1f4ad2027a5a14",
+    "target_column": "type",
+    "feature_columns": [
+      "release_year",
+      "country_freq",
+      "rating_freq",
+      "show_id",
+      "date_added",
+      "description"
+    ],
+    "n_features": 6,
+    "n_samples": 8807
+  },
+  "preprocessing": {
+    "features_created": 9,
+    "features_selected": 6,
+    "selection_log": "outputs\\run_20260208_092434\\feature_selection_log.json",
+    "creation_log": "outputs\\run_20260208_092434\\feature_creation_log.json"
+  },
+  "model": {
+    "name": "LogisticRegression",
+    "problem_type": "binary_classification"
+  },
+  "metrics": {
+    "score": 0.6408202672675088
+  },
+  "artifacts": {
+    "model": "best_model.pkl",
+    "evaluation_report": "evaluation_report.json",
+    "feature_creation_log": "feature_creation_log.json",
+    "feature_selection_log": "feature_selection_log.json",
+    "run_metadata": "run_metadata.json",
+    "plots": [
+      "01_target_distribution.png",
+      "03_model_performance.png",
+      "04_feature_engineering.png"
+    ]
+  },
+  "timing": {
+    "total_seconds": 9.97999620437622
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "interaction_features": [
+    {
+      "name": "life_exp_x_hdi_index",
+      "operation": "multiply",
+      "features": [
+        "life_exp",
+        "hdi_index"
+      ]
+    },
+    {
+      "name": "life_exp_div_hdi_index",
+      "operation": "divide",
+      "features": [
+        "life_exp",
+        "hdi_index"
+      ]
+    },
+    {
+      "name": "life_exp_minus_hdi_index",
+      "operation": "subtract",
+      "features": [
+        "life_exp",
+        "hdi_index"
+      ]
+    },
+    {
+      "name": "life_exp_x_services",
+      "operation": "multiply",
+      "features": [
+        "life_exp",
+        "services"
+      ]
+    },
+    {
+      "name": "life_exp_div_services",
+      "operation": "divide",
+      "features": [
+        "life_exp",
+        "services"
+      ]
+    },
+    {
+      "name": "life_exp_minus_services",
+      "operation": "subtract",
+      "features": [
+        "life_exp",
+        "services"
+      ]
+    },
+    {
+      "name": "hdi_index_x_gdp",
+      "operation": "multiply",
+      "features": [
+        "hdi_index",
+        "gdp"
+      ]
+    },
+    {
+      "name": "hdi_index_div_gdp",
+      "operation": "divide",
+      "features": [
+        "hdi_index",
+        "gdp"
+      ]
+    },
+    {
+      "name": "hdi_index_minus_gdp",
+      "operation": "subtract",
+      "features": [
+        "hdi_index",
+        "gdp"
+      ]
+    },
+    {
+      "name": "hdi_index_x_services",
+      "operation": "multiply",
+      "features": [
+        "hdi_index",
+        "services"
+      ]
+    },
+    {
+      "name": "hdi_index_div_services",
+      "operation": "divide",
+      "features": [
+        "hdi_index",
+        "services"
+      ]
+    },
+    {
+      "name": "hdi_index_minus_services",
+      "operation": "subtract",
+      "features": [
+        "hdi_index",
+        "services"
+      ]
+    }
+  ],
+  "temporal_features": [],
+  "domain_features": [],
+  "transformations": [
+    {
+      "original": "co2_consump",
+      "new": "co2_consump_log",
+      "method": "log",
+      "skewness": 3.3187930950751463
+    },
+    {
+      "original": "co2_consump",
+      "new": "co2_consump_sqrt",
+      "method": "sqrt",
+      "skewness": 3.3187930950751463
+    },
+    {
+      "original": "gdp",
+      "new": "gdp_log",
+      "method": "log",
+      "skewness": 2.1872454623089266
+    },
+    {
+      "original": "gdp",
+      "new": "gdp_sqrt",
+      "method": "sqrt",
+      "skewness": 2.1872454623089266
+    }
+  ],
+  "encoding": [
+    {
+      "column": "continent",
+      "method": "one_hot",
+      "cardinality": 6,
+      "new_columns": [
+        "continent_Asia",
+        "continent_Europe",
+        "continent_North America",
+        "continent_Oceania",
+        "continent_South America"
+      ]
+    }
+  ],
+  "text_features": {
+    "enabled": false,
+    "reason": "no_text_columns_detected"
+  }
+}

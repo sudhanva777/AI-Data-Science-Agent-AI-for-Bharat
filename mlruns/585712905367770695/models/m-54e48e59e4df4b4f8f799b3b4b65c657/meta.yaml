@@ -1,0 +1,10 @@
+artifact_location: file:///D:/DS_agent/mlruns/585712905367770695/models/m-54e48e59e4df4b4f8f799b3b4b65c657/artifacts
+creation_timestamp: 1770526945819
+experiment_id: '585712905367770695'
+last_updated_timestamp: 1770526949126
+model_id: m-54e48e59e4df4b4f8f799b3b4b65c657
+model_type: null
+name: best_model
+source_run_id: 4a0e0eb6aef3418c869368ed5c1114a2
+status: 2
+status_message: null

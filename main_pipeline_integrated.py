@@ -23,6 +23,13 @@ from pathlib import Path
 from datetime import datetime
 from typing import Dict, Optional, Any
 import sys
+import io
+
+# Fix Windows console encoding for emoji characters
+if sys.stdout.encoding != 'utf-8':
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+if sys.stderr.encoding != 'utf-8':
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
 
 # Add project root to path
 PROJECT_ROOT = Path(__file__).parent
@@ -97,8 +104,20 @@ class CompletePipeline:
         """
         start_time = time.time()
         run_id = f"run_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-        output_path = Path(output_dir)
+        
+        # Create run-specific output directory for isolated artifacts
+        base_output = Path(output_dir)
+        output_path = base_output / run_id
         output_path.mkdir(parents=True, exist_ok=True)
+        
+        # Store input config for metadata generation
+        self._run_config = {
+            'data_path': data_path,
+            'target_col': target_col,
+            'insights_path': insights_path,
+            'use_rl': self.use_rl,
+            'use_existing_v05': self.use_existing_v05
+        }
         
         print("\n" + "=" * 70)
         print("🚀 COMPLETE AUTOML PIPELINE (v0.1-v0.8)")
@@ -114,8 +133,20 @@ class CompletePipeline:
             print("-" * 70)
             
             df, insights = self._load_data(data_path, insights_path)
+            
+            # Validate target column exists before any downstream processing
+            if target_col not in df.columns:
+                available_columns = df.columns.tolist()
+                raise ValueError(
+                    f"Target column '{target_col}' not found in the dataset.\n"
+                    f"Available columns ({len(available_columns)}): {available_columns}"
+                )
+            
             X = df.drop(columns=[target_col])
             y = df[target_col]
+            
+            # Capture raw column names for inference bundle
+            raw_columns = X.columns.tolist()
             
             print(f"   ✓ Loaded data: {df.shape[0]} rows × {df.shape[1]} columns")
             
@@ -123,8 +154,8 @@ class CompletePipeline:
             print("\n🔧 PHASE 1: Feature Engineering (v0.6)")
             print("-" * 70)
             
-            X_selected, problem_type, fe_results = self._run_feature_engineering(
-                X, y, insights, output_path
+            X_selected, problem_type, fe_results, feature_engineer = self._run_feature_engineering(
+                X, y, insights_path, output_path
             )
             
             # ========== PHASE 2: v0.7 AUTOML ==========
@@ -147,16 +178,19 @@ class CompletePipeline:
             print("\n📊 PHASE 4: Saving Outputs")
             print("-" * 70)
             
+            total_time = time.time() - start_time
+            
             self._save_outputs(
                 output_path, run_id, model_results, fe_results, 
-                X_selected, problem_type
+                X_selected, problem_type, total_time,
+                feature_engineer=feature_engineer,
+                raw_columns=raw_columns,
+                target_column=target_col
             )
             
             # End MLflow
             if self.mlflow:
                 self.mlflow.end_run()
-            
-            total_time = time.time() - start_time
             
             print("\n" + "=" * 70)
             print("✅ PIPELINE COMPLETE")
@@ -193,7 +227,7 @@ class CompletePipeline:
         
         return df, insights
     
-    def _run_feature_engineering(self, X, y, insights, output_path):
+    def _run_feature_engineering(self, X, y, insights_path, output_path):
         """Run v0.6 feature engineering."""
         from ds_agent_v0_6.feature_engineering.insight_driven_creator import InsightDrivenFeatureEngineer
         from ds_agent_v0_6.feature_engineering.feature_selector import ThreeStageFeatureSelector
@@ -201,8 +235,8 @@ class CompletePipeline:
         
         fe_start = time.time()
         
-        # Feature creation
-        engineer = InsightDrivenFeatureEngineer(insights_report=insights, dataset=X)
+        # Feature creation (pass insights_path for class to load, or None if not provided)
+        engineer = InsightDrivenFeatureEngineer(insights_path=insights_path, dataset=X)
         X_engineered, created_features = engineer.engineer_features()
         print(f"   ✓ Created {len(created_features)} features")
         
@@ -232,11 +266,17 @@ class CompletePipeline:
         engineer.save_creation_log(str(output_path / "feature_creation_log.json"))
         selector.save_selection_report(str(output_path / "feature_selection_log.json"))
         
+        # Get text features info from creation log
+        creation_log = engineer.get_creation_log()
+        
+        # Return engineer for inference bundle (preprocessor)
         return X_selected, problem_type, {
             'created_features': created_features,
             'selection_log': selection_log,
-            'time': fe_time
-        }
+            'time': fe_time,
+            'text_features': creation_log.get('text_features', {'enabled': False}),
+            'engineered_columns': X_engineered.columns.tolist()
+        }, engineer
     
     def _run_automl(self, X, y, problem_type, output_path):
         """Run v0.7/v0.8 AutoML."""
@@ -319,8 +359,13 @@ class CompletePipeline:
             # Train final model
             model = model_pool.get_model(best_model_name)
             if model:
-                X_train_clean = splits['X_train'].replace([np.inf, -np.inf], np.nan)
-                X_train_clean = X_train_clean.fillna(X_train_clean.median())
+                X_train_clean = splits['X_train'].copy()
+                # Select only numeric columns for imputation
+                numeric_cols = X_train_clean.select_dtypes(include=[np.number]).columns
+                X_train_clean[numeric_cols] = X_train_clean[numeric_cols].replace([np.inf, -np.inf], np.nan)
+                X_train_clean[numeric_cols] = X_train_clean[numeric_cols].fillna(X_train_clean[numeric_cols].median())
+                # Drop remaining non-numeric columns that can't be used for ML training
+                X_train_clean = X_train_clean.select_dtypes(include=[np.number])
                 model.fit(X_train_clean, splits['y_train'])
                 
                 return {
@@ -428,13 +473,34 @@ class CompletePipeline:
             except Exception as e:
                 print(f"   ⚠️ Qdrant storage failed: {e}")
     
-    def _save_outputs(self, output_path, run_id, model_results, fe_results, X, problem_type):
-        """Save all outputs."""
-        # Save model
-        joblib.dump(model_results['best_model'], output_path / "best_model.pkl")
-        print(f"   ✓ Saved model: {output_path}/best_model.pkl")
+    def _save_outputs(self, output_path, run_id, model_results, fe_results, X, problem_type, total_time=None,
+                       feature_engineer=None, raw_columns=None, target_column=None):
+        """Save all outputs and generate comprehensive run_metadata.json."""
+        import hashlib
+        from inference_bundle import InferenceBundle
         
-        # Save evaluation report
+        # Save model (legacy format for backward compatibility)
+        model_path = output_path / "best_model.pkl"
+        joblib.dump(model_results['best_model'], model_path)
+        print(f"   ✓ Saved model: {model_path}")
+        
+        # Save inference bundle (production format)
+        # WHY: Bundles preprocessor + model so inference uses SAME transformations as training
+        if feature_engineer is not None:
+            bundle = InferenceBundle.create(
+                preprocessor=feature_engineer,
+                model=model_results['best_model'],
+                raw_columns=raw_columns or [],
+                engineered_columns=fe_results.get('engineered_columns', []),
+                selected_columns=X.columns.tolist(),
+                run_id=run_id,
+                model_name=model_results['model_name'],
+                problem_type=problem_type,
+                target_column=target_column or ''
+            )
+            bundle.save(output_path / "model_bundle.pkl")
+        
+        # Save evaluation report (legacy format for backward compatibility)
         report = {
             'run_id': run_id,
             'model_name': model_results['model_name'],
@@ -445,9 +511,73 @@ class CompletePipeline:
             'timestamp': datetime.now().isoformat()
         }
         
-        with open(output_path / "evaluation_report.json", 'w') as f:
+        eval_report_path = output_path / "evaluation_report.json"
+        with open(eval_report_path, 'w') as f:
             json.dump(report, f, indent=2, default=str)
-        print(f"   ✓ Saved report: {output_path}/evaluation_report.json")
+        print(f"   ✓ Saved report: {eval_report_path}")
+        
+        # Generate comprehensive run_metadata.json
+        run_config = getattr(self, '_run_config', {})
+        data_path = run_config.get('data_path', '')
+        
+        # Compute data hash for reproducibility
+        data_hash = ""
+        if data_path and Path(data_path).exists():
+            with open(data_path, 'rb') as f:
+                data_hash = hashlib.sha256(f.read()).hexdigest()[:16]
+        
+        run_metadata = {
+            "run_id": run_id,
+            "timestamp": datetime.now().isoformat(),
+            "status": "completed",
+            
+            "config": {
+                "use_rl": run_config.get('use_rl', self.use_rl),
+                "use_existing_v05": run_config.get('use_existing_v05', self.use_existing_v05)
+            },
+            
+            "data": {
+                "source_path": str(data_path),
+                "source_hash": f"sha256:{data_hash}",
+                "target_column": run_config.get('target_col', ''),
+                "raw_columns": raw_columns or [],  # Original columns for inference
+                "feature_columns": X.columns.tolist(),
+                "n_features": X.shape[1],
+                "n_samples": len(X)
+            },
+            
+            "preprocessing": {
+                "features_created": len(fe_results.get('created_features', [])),
+                "features_selected": X.shape[1],
+                "selection_log": str(output_path / "feature_selection_log.json"),
+                "creation_log": str(output_path / "feature_creation_log.json"),
+                "text_features": fe_results.get('text_features', {'enabled': False})
+            },
+            
+            "model": {
+                "name": model_results['model_name'],
+                "problem_type": problem_type
+            },
+            
+            "metrics": model_results['metrics'],
+            
+            "artifacts": {
+                "model": "best_model.pkl",
+                "evaluation_report": "evaluation_report.json",
+                "feature_creation_log": "feature_creation_log.json",
+                "feature_selection_log": "feature_selection_log.json",
+                "run_metadata": "run_metadata.json"
+            },
+            
+            "timing": {
+                "total_seconds": total_time if total_time else 0
+            }
+        }
+        
+        metadata_path = output_path / "run_metadata.json"
+        with open(metadata_path, 'w') as f:
+            json.dump(run_metadata, f, indent=2, default=str)
+        print(f"   ✓ Saved metadata: {metadata_path}")
         
         # Log to MLflow
         if self.mlflow:

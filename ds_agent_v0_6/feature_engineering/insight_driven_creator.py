@@ -28,6 +28,7 @@ class FeatureCreationLog:
     domain_features: List[str] = field(default_factory=list)
     transformations: List[Dict[str, str]] = field(default_factory=list)
     encoding: List[Dict[str, Any]] = field(default_factory=list)
+    text_features: Dict[str, Any] = field(default_factory=dict)  # TF-IDF features
     
     def to_dict(self) -> Dict:
         return {
@@ -35,7 +36,8 @@ class FeatureCreationLog:
             'temporal_features': self.temporal_features,
             'domain_features': self.domain_features,
             'transformations': self.transformations,
-            'encoding': self.encoding
+            'encoding': self.encoding,
+            'text_features': self.text_features
         }
     
     def to_json(self, indent: int = 2) -> str:
@@ -140,6 +142,10 @@ class InsightDrivenFeatureEngineer:
         # 5. Encode categorical variables
         print("🔢 Encoding categorical variables...")
         df_engineered = self._encode_categoricals(df_engineered, target)
+        
+        # 6. Extract TF-IDF text features (optional)
+        print("📝 Extracting text features (TF-IDF)...")
+        df_engineered = self._extract_text_features(df_engineered)
         
         print(f"\n✅ Feature engineering complete!")
         print(f"   Original features: {len(self.dataset.columns)}")
@@ -521,6 +527,116 @@ class InsightDrivenFeatureEngineer:
                 df = df.drop(columns=[col])
         
         print(f"   ✓ Encoded {len(self.log.encoding)} categorical columns")
+        return df
+    
+    def _extract_text_features(
+        self, 
+        df: pd.DataFrame,
+        max_features: int = 500,
+        min_df: int = 2,
+        max_df: float = 0.95
+    ) -> pd.DataFrame:
+        """
+        Extract TF-IDF features from text columns.
+        
+        Auto-detects text columns based on:
+        - Object dtype
+        - High unique ratio (>50%) OR average string length > 50
+        
+        Args:
+            df: Input DataFrame
+            max_features: Maximum number of TF-IDF features per column
+            min_df: Minimum document frequency
+            max_df: Maximum document frequency
+            
+        Returns:
+            DataFrame with TF-IDF features added
+        """
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        
+        # Detect text columns
+        text_columns = []
+        for col in df.columns:
+            if df[col].dtype == 'object':
+                # Check if it looks like free text
+                unique_ratio = df[col].nunique() / len(df)
+                avg_length = df[col].astype(str).str.len().mean()
+                
+                # Text column: many unique values OR long average string length
+                if unique_ratio > 0.5 or avg_length > 50:
+                    text_columns.append(col)
+        
+        if not text_columns:
+            print("   ⚠️ No text columns detected for TF-IDF")
+            self.log.text_features = {
+                'enabled': False,
+                'reason': 'no_text_columns_detected'
+            }
+            return df
+        
+        print(f"   📝 Detected text columns: {text_columns}")
+        
+        tfidf_features_created = []
+        source_columns = []
+        
+        for col in text_columns:
+            try:
+                # Fill NaN with empty string
+                text_data = df[col].fillna('').astype(str)
+                
+                # Skip if all empty
+                if text_data.str.strip().str.len().sum() == 0:
+                    continue
+                
+                # Create TF-IDF vectorizer
+                vectorizer = TfidfVectorizer(
+                    max_features=max_features,
+                    min_df=min_df,
+                    max_df=max_df,
+                    stop_words='english',
+                    ngram_range=(1, 2)  # Unigrams and bigrams
+                )
+                
+                # Fit and transform
+                tfidf_matrix = vectorizer.fit_transform(text_data)
+                
+                # Create feature names
+                feature_names = [f"tfidf_{col}_{name}" for name in vectorizer.get_feature_names_out()]
+                
+                # Convert to DataFrame
+                tfidf_df = pd.DataFrame(
+                    tfidf_matrix.toarray(),
+                    columns=feature_names,
+                    index=df.index
+                )
+                
+                # Add to main DataFrame
+                df = pd.concat([df, tfidf_df], axis=1)
+                
+                # Drop original text column
+                df = df.drop(columns=[col])
+                
+                # Track created features
+                tfidf_features_created.extend(feature_names)
+                self.created_features.extend(feature_names)
+                source_columns.append(col)
+                
+                print(f"   ✓ Created {len(feature_names)} TF-IDF features from '{col}'")
+                
+            except Exception as e:
+                print(f"   ⚠️ TF-IDF extraction failed for '{col}': {e}")
+                continue
+        
+        # Log text feature extraction
+        self.log.text_features = {
+            'enabled': len(tfidf_features_created) > 0,
+            'method': 'tfidf',
+            'source_columns': source_columns,
+            'max_features': max_features,
+            'features_created': tfidf_features_created,
+            'total_features': len(tfidf_features_created)
+        }
+        
         return df
     
     def get_creation_log(self) -> Dict:

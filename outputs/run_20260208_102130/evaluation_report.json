@@ -1,0 +1,14 @@
+{
+  "run_id": "run_20260208_102130",
+  "model_name": "LightGBM",
+  "metrics": {
+    "rmse": 11.127736994207083,
+    "mae": 11.071428571428571,
+    "r2": -98.0612244897959,
+    "mape": 59.698019558700665
+  },
+  "problem_type": "time_series_regression",
+  "features_selected": 17,
+  "features_created": 22,
+  "timestamp": "2026-02-08T10:21:59.299438"
+}

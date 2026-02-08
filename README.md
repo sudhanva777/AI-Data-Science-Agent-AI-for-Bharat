@@ -694,7 +694,7 @@ venv\Scripts\activate     # Windows
 
 3. **Install dependencies**:
 ```bash
-pip install pandas numpy mem0 ollama qdrant-client scikit-learn scipy
+pip install -r requirements.txt
 ```
 
 4. **Install and start Ollama**:
