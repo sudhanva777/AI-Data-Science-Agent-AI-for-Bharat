@@ -1,4 +1,4 @@
-# End-to-End ML Pipeline Guide (v0.1 → v0.8)
+# End-to-End ML Pipeline Guide (v0.1 → v0.8 + v2 Supervisor)
 
 **Complete Machine Learning Pipeline from Raw Data to Production Model**
 
@@ -43,6 +43,25 @@ graph TD
     Supervisor --> Agent3[Agent: AutoML]
     Agent3 --> Result[Final Artifacts]
 ```
+
+### v1 + v2 Co-existence via Pipeline Router
+
+The `pipeline_router.py` module allows CSV uploads to execute through **either** v1 or v2:
+
+```python
+from pipeline_router import run_pipeline
+
+# v1: Direct AutonomousExecutor (legacy)
+result = run_pipeline("data.csv", "target", mode="v1")
+
+# v2: Supervised orchestration
+result = run_pipeline("data.csv", "target", mode="v2")
+```
+
+**v2 does NOT replace v1.** v2 agents call v1 modules through tool wrappers:
+- `ProfilerTool` → `ds_agent_v0_1.DataProfiler`
+- `EDATool` → `ds_agent_v0_4.EDAAgent`
+- `AutoMLTool` → `ds_agent_v0_7.TwoStageTrainer`
 
 ### Differences from v1.0
 - **Stateful**: Execution can be paused/resumed via `StateManager`.
@@ -435,7 +454,7 @@ joblib.dump(rl_results['model'], 'outputs/rl_optimized_model.pkl')
 
 **Recommended**: Run the complete pipeline end-to-end with a single command.
 
-### Command Line
+### Command Line (v1 — Direct)
 
 ```bash
 # Complete pipeline with all stages
@@ -446,6 +465,18 @@ python main_pipeline_integrated.py datasets/your_data.csv \
     --target target_column \
     --output-dir outputs/my_run \
     --no-rl  # Disable RL optimization if needed
+```
+
+### Pipeline Router (v1 or v2)
+
+```bash
+# Via API (CSV upload)
+curl -X POST http://localhost:8000/run-pipeline \
+  -F "file=@dataset.csv" -F "target_column=type" -F "mode=v2"
+
+# Via Python
+from pipeline_router import run_pipeline
+result = run_pipeline("dataset.csv", "type", mode="v2")
 ```
 
 ### Python API
@@ -606,14 +637,19 @@ results = run_complete_pipeline(
 
 ### Dashboard Monitoring
 
+**Streamlit** (legacy):
 ```bash
-# Start Streamlit dashboard
 streamlit run dashboard/app.py
-
-# View real-time pipeline execution
-# Monitor training progress
-# Explore results as they're generated
+# → http://localhost:8501 — includes v1/v2 mode selector
 ```
+
+**React Dashboard** (premium):
+```bash
+cd dashboard-ui && npm run dev
+# → http://localhost:5173 — glassmorphism UI with agent timeline
+```
+
+Both dashboards connect to the same FastAPI backend on port 8000.
 
 ---
 
@@ -715,10 +751,12 @@ Always check `run_metadata.json` for:
 
 - **[HOW_TO_RUN.md](./HOW_TO_RUN.md)**: Complete setup and execution guide
 - **[README.md](./README.md)**: Main project documentation
+- **[dashboard-ui/README.md](./dashboard-ui/README.md)**: React dashboard documentation
 - **Individual Stage READMEs**: Detailed documentation for each version
 
 ---
 
-**Pipeline Status**: Production-Ready ✅
+**Pipeline Status**: Production-Ready ✅  
+**Last Updated**: February 17, 2026
 
-This end-to-end pipeline has been battle-tested on multiple datasets and is ready for production use.
+This end-to-end pipeline has been battle-tested on multiple datasets and supports both v1 (legacy) and v2 (supervised) execution modes.

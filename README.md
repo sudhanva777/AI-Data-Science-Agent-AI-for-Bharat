@@ -158,7 +158,7 @@ streamlit run dashboard/app.py
 1. **🚀 Run Pipeline**
    - Upload CSV datasets
    - Select target column
-   - Configure pipeline options
+   - **v1/v2 mode selector** — choose Legacy or Supervised execution
    - Monitor training progress
 
 2. **📊 View Results**
@@ -172,6 +172,32 @@ streamlit run dashboard/app.py
    - View expected schema
    - Get probability distributions
    - Validate input automatically
+
+---
+
+### React Dashboard UI ⭐ **NEW**
+
+**Premium white-theme SaaS dashboard** built with React + Vite + Tailwind CSS:
+
+```bash
+cd dashboard-ui
+npm install
+npm run dev
+# → http://localhost:5173
+```
+
+**Highlights**:
+- **SaaS Architecture**: 3-zone layout with sidebar navigation
+- **Pipeline Manager**: Drag-and-drop CSV upload with v1/v2 mode toggle
+- **Live Telemetry**: Real-time health polling and execution status
+- **Interactive Results**: 4 types of charts (Bar, Pie, Radar)
+- **Execution History**: Persistent local storage of all runs
+- **Model Library**: Browse and download trained models
+- **AI Insights**: Intelligent findings with semantic highlighting
+
+**Tech**: React 18, Vite, Tailwind CSS v4, Zustand, Recharts, Lucide React
+
+See [`dashboard-ui/README.md`](./dashboard-ui/README.md) for full documentation.
 
 ---
 
@@ -556,9 +582,21 @@ API runs on `http://localhost:8000`
 - `GET /health` - Health check
 - `POST /predict` - Single prediction (raw input)
 - `POST /predict/batch` - Batch predictions
+- `POST /run-pipeline` - CSV upload + pipeline execution (v1 or v2) ⭐ **NEW**
 - `GET /models` - List available models
 
-**Example**:
+**Run Pipeline** (v1/v2 co-existence):
+```bash
+# v1 mode — legacy AutonomousExecutor
+curl -X POST http://localhost:8000/run-pipeline \
+  -F "file=@dataset.csv" -F "target_column=price" -F "mode=v1"
+
+# v2 mode — supervised orchestration
+curl -X POST http://localhost:8000/run-pipeline \
+  -F "file=@dataset.csv" -F "target_column=price" -F "mode=v2"
+```
+
+**Prediction Example**:
 ```bash
 curl -X POST http://localhost:8000/predict \
   -H "Content-Type: application/json" \
@@ -576,21 +614,34 @@ curl -X POST http://localhost:8000/predict \
 
 ---
 
-#### 📊 Start Dashboard
+#### 📊 Start Dashboards
 
-**Interactive web interface**:
+**Streamlit dashboard** (legacy):
 
 ```bash
 streamlit run dashboard/app.py
+# → http://localhost:8501
 ```
 
-Dashboard runs on `http://localhost:8501`
+**### Option B: React Dashboard (Premium UI)
+
+```bash
+cd dashboard-ui
+npm install    # first time only
+npm run dev
+# → http://localhost:5173
+```
+
+**Requires**: Node.js 18+, FastAPI backend on port 8000.
 
 **Features**:
-- Upload datasets and run pipeline
-- View all training runs
-- Explore metrics and plots
-- Make predictions with raw inputs
+- Drag-and-drop CSV upload with v1/v2 mode toggle
+- Full execution history and model library
+- Real-time telemetry and health status
+- Interactive visualizations and AI insights
+- Modern white minimalist design
+
+See [`dashboard-ui/README.md`](./dashboard-ui/README.md) for full docs.
 
 ---
 
@@ -777,13 +828,18 @@ DS_agent/
 │
 ├── 🚀 Core Execution Files
 │   ├── main_pipeline_integrated.py    # PRIMARY: Complete end-to-end pipeline
+│   ├── pipeline_router.py             # v1/v2 mode routing layer ⭐ NEW
 │   ├── api_server.py                  # FastAPI production server
 │   ├── inference_bundle.py            # Bundled preprocessing + model
 │   └── generate_plots.py              # Visualization generator
 │
-├── 📱 Dashboard
-│   └── dashboard/
-│       └── app.py                     # Streamlit interactive UI
+├── 📱 Dashboards
+│   ├── dashboard/
+│   │   └── app.py                     # Streamlit interactive UI
+│   └── dashboard-ui/                  # React premium dashboard ⭐ NEW
+│       ├── src/components/            # UI components (Layout, Common, etc.)
+│       ├── src/pages/                 # Application routes
+│       └── src/store/                 # Zustand state management
 │
 ├── 🏗️ Infrastructure (REQUIRED)
 │   └── infrastructure/
@@ -865,7 +921,7 @@ DS_agent/
 └── 🔄 Alternative Runners (Optional)
     ├── pipeline_runner.py             # v0.1→v0.4 unified pipeline
     ├── main_automl_pipeline.py        # Standalone AutoML
-    └── autonomous_executor.py         # Autonomous execution
+    └── autonomous_executor.py         # Autonomous execution (used by pipeline_router v1 mode)
 ```
 
 **Active Execution Path**:
@@ -906,9 +962,9 @@ For issues, questions, or contributions, please [open an issue](https://github.c
 
 ---
 
-**Version**: 1.0  
-**Last Updated**: February 8, 2026  
-**Status**: ✅ Production-Ready (Complete AutoML + Production Inference)
+**Version**: 2.1  
+**Last Updated**: February 17, 2026  
+**Status**: ✅ Production-Ready (v1+v2 Co-existence + React Dashboard + AutoML)
 
 ---
 

@@ -130,7 +130,20 @@ def page_run_pipeline():
     
     with col2:
         st.markdown("### Pipeline Options")
-        use_rl = st.checkbox("Use RL Optimization", value=True)
+
+        # ── Mode Selector (v1/v2 co-existence) ──
+        exec_mode = st.radio(
+            "Execution Mode",
+            options=["v1 (Legacy)", "v2 (Supervised)"],
+            help="v1: Direct pipeline execution. v2: Supervised orchestration with safety guards, telemetry, and confidence validation.",
+            index=0,
+        )
+        mode = "v1" if "v1" in exec_mode else "v2"
+
+        if mode == "v2":
+            st.info("🛡️ v2 mode: IntentParser → ConfidenceValidator → SupervisorRouter")
+
+        use_rl = st.checkbox("Use RL Optimization", value=True, disabled=(mode == "v2"))
         
         st.markdown("---")
         
@@ -143,54 +156,95 @@ def page_run_pipeline():
             with open(temp_path, 'wb') as f:
                 f.write(uploaded_file.getvalue())
             
-            # Run pipeline
-            st.info("🔄 Starting pipeline...")
+            st.info(f"🔄 Starting pipeline (mode={mode})...")
             
             with st.spinner("Training in progress..."):
                 try:
-                    cmd = [
-                        sys.executable,
-                        str(PIPELINE_SCRIPT),
-                        str(temp_path),
-                        "--target", target_col,
-                        "--output", str(OUTPUTS_DIR)
-                    ]
-                    
-                    if not use_rl:
-                        cmd.append("--no-rl")
-                    
-                    result = subprocess.run(
-                        cmd,
-                        capture_output=True,
-                        text=True,
-                        timeout=300
-                    )
-                    
-                    if result.returncode == 0:
-                        st.success("✅ Pipeline completed successfully!")
-                        
-                        # Extract run directory from output (if present)
-                        run_dir_line = [
-                            line for line in result.stdout.splitlines()
-                            if "run_" in line and ("Output" in line or "output" in line)
+                    if mode == "v1":
+                        # ── v1: Legacy subprocess execution ──
+                        cmd = [
+                            sys.executable,
+                            str(PIPELINE_SCRIPT),
+                            str(temp_path),
+                            "--target", target_col,
+                            "--output", str(OUTPUTS_DIR)
                         ]
-                        if run_dir_line:
-                            st.info(f"📁 {run_dir_line[-1].strip()}")
                         
-                        # Show output
-                        with st.expander("Pipeline Output", expanded=True):
-                            st.code(result.stdout[-3000:] if len(result.stdout) > 3000 else result.stdout)
+                        if not use_rl:
+                            cmd.append("--no-rl")
                         
-                        st.balloons()
-                    else:
-                        st.error("❌ Pipeline failed")
-                        with st.expander("Error Details"):
-                            st.code(result.stderr)
+                        result = subprocess.run(
+                            cmd,
+                            capture_output=True,
+                            text=True,
+                            timeout=300
+                        )
+                        
+                        if result.returncode == 0:
+                            st.success("✅ Pipeline completed successfully!")
                             
+                            run_dir_line = [
+                                line for line in result.stdout.splitlines()
+                                if "run_" in line and ("Output" in line or "output" in line)
+                            ]
+                            if run_dir_line:
+                                st.info(f"📁 {run_dir_line[-1].strip()}")
+                            
+                            with st.expander("Pipeline Output", expanded=True):
+                                st.code(result.stdout[-3000:] if len(result.stdout) > 3000 else result.stdout)
+                            
+                            st.balloons()
+                        else:
+                            st.error("❌ Pipeline failed")
+                            with st.expander("Error Details"):
+                                st.code(result.stderr)
+
+                    elif mode == "v2":
+                        # ── v2: Supervised execution via pipeline_router ──
+                        sys.path.insert(0, str(PROJECT_ROOT))
+                        from pipeline_router import run_pipeline
+
+                        result = run_pipeline(
+                            data_path=str(temp_path),
+                            target_column=target_col,
+                            mode="v2",
+                        )
+
+                        status = result.get("status", "unknown")
+
+                        if status == "clarification_needed":
+                            st.warning("🤔 v2 needs clarification:")
+                            for q in result.get("questions", []):
+                                st.write(f"  • {q}")
+                        elif status == "dataset_quality_too_low":
+                            st.error("❌ Dataset quality too low for v2")
+                            for c in result.get("concerns", []):
+                                st.write(f"  ⚠️ {c}")
+                        elif "error" in status:
+                            st.error(f"❌ Pipeline failed: {status}")
+                        else:
+                            st.success(f"✅ v2 Pipeline completed! (status: {status})")
+                            elapsed = result.get("elapsed_seconds", 0)
+                            st.metric("Elapsed Time", f"{elapsed:.1f}s")
+
+                            with st.expander("Execution Details", expanded=True):
+                                st.json(result)
+
+                            # Show telemetry summary
+                            telemetry = result.get("telemetry", {})
+                            if telemetry:
+                                st.markdown("### 📊 Telemetry")
+                                st.json(telemetry)
+
+                            st.balloons()
+
                 except subprocess.TimeoutExpired:
                     st.error("⏱️ Pipeline timed out (5 min limit)")
                 except Exception as e:
                     st.error(f"❌ Error: {e}")
+                    with st.expander("Traceback"):
+                        import traceback
+                        st.code(traceback.format_exc())
 
 
 # =============================================================================

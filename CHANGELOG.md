@@ -2,6 +2,27 @@
 
 All notable changes to the AI Data Science Employee project.
 
+## [v2.5] - 2026-02-17
+
+### Added — Premium React Dashboard (`dashboard-ui/`)
+- **New Frontend Architecture**: Built with React 18, Vite, Tailwind CSS v4, and Zustand.
+- **SaaS Design System**: Complete UI overhaul — white minimalist theme, professional typography (Inter/JetBrains Mono), and semantic status colors.
+- **Components**:
+  - `TopBar` with live health telemetry (polls `/health`).
+  - `Sidebar` with navigation and active route highlighting.
+  - `RunPipeline` page with drag-and-drop CSV upload and **v1/v2 mode toggle**.
+  - `ExecutionDetail` with 4 interactive charts (Feature Importance, Model Comparison, Distributions, Radar Metrics).
+  - `Models` library to browse and download artifacts.
+- **Routing**: Client-side routing via `react-router-dom` (SPA).
+- **State Management**: Global execution state with localStorage persistence.
+
+### Changed — Documentation
+- **Updated READMEs**: Root `README.md` and `dashboard-ui/README.md` reflect the new stack.
+- **Updated HOW_TO_RUN**: Comprehensive guide now includes React dashboard setup.
+
+### Guaranteed
+- **Zero breaking changes** to backend API (frontend consumes existing endpoints).
+
 ## [v2.0 System] - 2026-02-16
 
 ### Added — Production Architecture (`ai_ds_v2/`)

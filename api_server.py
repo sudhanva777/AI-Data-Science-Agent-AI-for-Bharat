@@ -761,8 +761,62 @@ async def get_metrics():
         "qdrant_health": qdrant.health_check() if qdrant else {"status": "unavailable"}
     }
 
+# ==================== Pipeline Execution ====================
 
-# ==================== Run Server ====================
+class PipelineResponse(BaseModel):
+    """Response from pipeline execution."""
+    mode: str
+    status: str
+    output_dir: Optional[str] = None
+    elapsed_seconds: Optional[float] = None
+    result: Optional[Dict[str, Any]] = None
+
+
+@app.post("/run-pipeline", response_model=PipelineResponse)
+async def run_pipeline_endpoint(
+    file: UploadFile = File(..., description="CSV dataset"),
+    target_column: str = "target",
+    mode: str = "v1",
+):
+    """
+    Execute ML pipeline on uploaded CSV.
+
+    Modes:
+    - v1: Legacy AutonomousExecutor (direct pipeline execution)
+    - v2: Supervised execution (IntentParser → ConfidenceValidator → SupervisorRouter)
+
+    v2 does NOT replace v1. v2 orchestrates v1 modules through tool wrappers.
+    """
+    if mode not in ("v1", "v2"):
+        raise HTTPException(status_code=400, detail="mode must be 'v1' or 'v2'")
+
+    # Save uploaded file
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    upload_path = OUTPUT_DIR / f"upload_{timestamp}.csv"
+    contents = await file.read()
+    upload_path.write_bytes(contents)
+
+    try:
+        from pipeline_router import run_pipeline
+
+        result = run_pipeline(
+            data_path=str(upload_path),
+            target_column=target_column,
+            mode=mode,
+        )
+
+        return PipelineResponse(
+            mode=result.get("mode", mode),
+            status=result.get("status", "completed"),
+            output_dir=result.get("output_dir"),
+            elapsed_seconds=result.get("elapsed_seconds"),
+            result=result.get("result"),
+        )
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Pipeline execution failed: {str(e)}")
+
+
 
 if __name__ == "__main__":
     import uvicorn

@@ -47,6 +47,10 @@ python api_server.py
 
 # 7. Start dashboard (optional)
 streamlit run dashboard/app.py
+
+# 8. Start React Dashboard (Recommended — Premium SaaS UI)
+cd dashboard-ui && npm install && npm run dev
+# → http://localhost:5173
 ```
 
 
@@ -321,13 +325,37 @@ python main_pipeline_integrated.py datasets/netflix_titles.csv --target type
 
 ---
 
-### Option 2: Individual Stage Execution
+### Option 2: Pipeline Router (v1/v2 Co-existence)
+
+Run the pipeline in v1 (legacy) or v2 (supervised) mode:
+
+```python
+from pipeline_router import run_pipeline
+
+# v1: Direct AutonomousExecutor
+result = run_pipeline("datasets/data.csv", "target", mode="v1")
+
+# v2: IntentParser → ConfidenceValidator → SupervisorRouter
+result = run_pipeline("datasets/data.csv", "target", mode="v2")
+```
+
+Or via the API:
+```bash
+curl -X POST http://localhost:8000/run-pipeline \
+  -F "file=@dataset.csv" -F "target_column=type" -F "mode=v2"
+```
+
+v2 does **not** replace v1 — it orchestrates v1 modules through tool wrappers.
+
+---
+
+### Option 3: Individual Stage Execution
 
 Run specific stages for debugging or custom workflows. See [END_TO_END_PIPELINE.md](./END_TO_END_PIPELINE.md) for detailed stage-by-stage instructions.
 
 ---
 
-### Option 3: Python API
+### Option 4: Python API
 
 ```python
 from main_pipeline_integrated import run_complete_pipeline
@@ -360,6 +388,7 @@ print(f"Test score: {results['test_score']:.4f}")
 python api_server.py
 
 # Server runs on http://localhost:8000
+# Swagger docs at http://localhost:8000/docs
 ```
 
 **Expected Output**:
@@ -431,6 +460,22 @@ curl -X POST http://localhost:8000/predict \
 curl http://localhost:8000/models
 ```
 
+#### Run Pipeline via API (v1 or v2)
+
+```bash
+# v1 mode (legacy)
+curl -X POST http://localhost:8000/run-pipeline \
+  -F "file=@datasets/netflix_titles.csv" \
+  -F "target_column=type" \
+  -F "mode=v1"
+
+# v2 mode (supervised)
+curl -X POST http://localhost:8000/run-pipeline \
+  -F "file=@datasets/netflix_titles.csv" \
+  -F "target_column=type" \
+  -F "mode=v2"
+```
+
 ---
 
 ### Interactive API Documentation
@@ -442,39 +487,55 @@ Visit http://localhost:8000/docs for:
 
 ---
 
-## 📊 Running the Dashboard
+## 📊 Running the Dashboards
 
-### Start Dashboard
+### Option A: Streamlit Dashboard (Legacy)
 
 ```bash
-# Start Streamlit dashboard
 streamlit run dashboard/app.py
-
-# Dashboard runs on http://localhost:8501
+# → http://localhost:8501
 ```
 
-**Expected Output**:
-```
-  You can now view your Streamlit app in your browser.
-
-  Local URL: http://localhost:8501
-  Network URL: http://192.168.1.100:8501
-```
+Includes v1/v2 mode selector, CSV upload, results browser, and inference page.
 
 ---
 
-### Dashboard Features
+### Option B: React Dashboard (Premium SaaS UI)
+
+```bash
+cd dashboard-ui
+npm install    # first time only
+npm run dev
+# → http://localhost:5173
+```
+
+**Requires**: Node.js 18+, FastAPI backend on port 8000.
+
+**Features**:
+- **SaaS Layout**: Professional 3-zone shell with sidebar navigation
+- **Pipeline Manager**: Drag-and-drop CSV upload with v1/v2 mode toggle
+- **Live Telemetry**: Real-time health polling and execution status
+- **Interactive Results**: 4 types of charts (Bar, Pie, Radar)
+- **Execution History**: Persistent local storage of all runs
+- **Model Library**: Browse and download trained models
+- **AI Insights**: Intelligent findings with semantic highlighting
+
+See [`dashboard-ui/README.md`](./dashboard-ui/README.md) for full docs.
+
+---
+
+### Streamlit Dashboard Features
 
 #### Page 1: 🚀 Run Pipeline
 
 1. **Upload CSV file**
 2. **Select target column** from dropdown
-3. **Configure options**:
-   - Enable/disable RL optimization
-   - Set output directory
-4. **Click "Run Pipeline"**
-5. **Monitor progress** in real-time
-6. **View results** when complete
+3. **Choose execution mode**: v1 (Legacy) or v2 (Supervised)
+4. **Configure options**:
+   - Enable/disable RL optimization (v1 only)
+5. **Click "Run Pipeline"**
+6. **Monitor progress** in real-time
+7. **View results** when complete
 
 #### Page 2: 📊 View Results
 
@@ -567,12 +628,36 @@ print(f'Improvement: {(rl[\"test_score\"] - baseline[\"test_score\"]):.4f}')
 ### Workflow 4: Dashboard-Driven Development
 
 ```bash
-# 1. Start dashboard
+# Option A: Streamlit dashboard
 streamlit run dashboard/app.py
 
-# 2. Upload datasets and experiment via UI
-# 3. Compare runs visually
-# 4. Test predictions interactively
+# Option B: React dashboard (premium)
+cd dashboard-ui && npm run dev
+
+# Upload datasets and experiment via UI
+# Choose v1 or v2 execution mode
+# Compare runs visually
+# Test predictions interactively
+```
+
+---
+
+### Workflow 5: v1 + v2 Co-existence Testing
+
+```bash
+# 1. Start API server
+python api_server.py
+
+# 2. Run same dataset through v1
+curl -X POST http://localhost:8000/run-pipeline \
+  -F "file=@data.csv" -F "target_column=target" -F "mode=v1"
+
+# 3. Run same dataset through v2
+curl -X POST http://localhost:8000/run-pipeline \
+  -F "file=@data.csv" -F "target_column=target" -F "mode=v2"
+
+# 4. Compare outputs
+# v2 result includes: plan_id, task_type, telemetry, agent trace
 ```
 
 ---
