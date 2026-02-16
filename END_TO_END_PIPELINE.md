@@ -15,6 +15,42 @@
 
 ---
 
+## 🚀 v2.0 Production Architecture
+
+**The v2.0 system (`ai_ds_v2/`) introduces a supervised, deterministic architecture for production deployments.**
+
+### Key Components
+
+| Component | Role | Logic |
+|-----------|------|-------|
+| **SupervisorRouter** | Orchestrator | Limits steps (50 max), retries failures (2^n backoff), enforces timeouts. |
+| **IntentParser** | Brain | Classifies user request (AutoML vs EDA vs SQL) with confidence scores. |
+| **ConfidenceValidator** | Safety | Blocks low-confidence requests (<0.75) or poor quality data. |
+| **WorkflowPlanner** | Strategist | Maps intents to deterministic 5-10 step execution plans. |
+
+### v2.0 Execution Flow
+
+```mermaid
+graph TD
+    User[User Request] --> API[FastAPI /v2/execute]
+    API --> Intent[Intent Parser]
+    Intent --> Confidence{Confidence > 0.75?}
+    Confidence -- No --> Clarification[Ask User]
+    Confidence -- Yes --> Plan[Workflow Planner]
+    Plan --> Supervisor[Supervisor Router]
+    Supervisor --> Agent1[Agent: DataQuality]
+    Supervisor --> Agent2[Agent: EDA]
+    Supervisor --> Agent3[Agent: AutoML]
+    Agent3 --> Result[Final Artifacts]
+```
+
+### Differences from v1.0
+- **Stateful**: Execution can be paused/resumed via `StateManager`.
+- **Observable**: Full telemetry traces for every function call.
+- **Safe**: No infinite loops (hard step limit) or hanging processes (timeouts).
+
+---
+
 ## 🎯 Pipeline Overview
 
 The AI Data Science Employee executes a complete machine learning workflow through **8 distinct stages**, each building upon the previous one to transform raw data into production-ready models.
