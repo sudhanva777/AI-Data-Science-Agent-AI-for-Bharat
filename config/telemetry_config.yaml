@@ -1,0 +1,6 @@
+telemetry:
+  enabled: true
+  export_interval_seconds: 60
+  prometheus:
+    enabled: false
+    port: 9090

@@ -1,0 +1,6 @@
+timeouts:
+  data_quality_agent: 300
+  eda_agent: 600
+  automl_agent: 3600
+  sql_agent: 180
+  default: 300

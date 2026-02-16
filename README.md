@@ -2,7 +2,7 @@
 
 **Production-Grade End-to-End AutoML Platform with LLM Intelligence**
 
-[![Version](https://img.shields.io/badge/version-1.0-blue.svg)](https://github.com/sudhanva777/AI-Data-Science-Employee)
+[![Version](https://img.shields.io/badge/version-2.0-blue.svg)](https://github.com/sudhanva777/AI-Data-Science-Employee)
 [![Python](https://img.shields.io/badge/python-3.8+-green.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-production--ready-brightgreen.svg)]()
@@ -18,6 +18,7 @@
 ## 📋 Table of Contents
 
 - [Project Overview](#project-overview)
+- [🚀 **v2.0 Production System**](#-v20-production-system)
 - [🆕 What's New in v1.0](#-whats-new-in-v10)
 - [Architecture Evolution](#architecture-evolution)
 - [Key Features](#key-features)
@@ -45,6 +46,25 @@
 - **Visualizing** results through interactive dashboard
 
 The system follows enterprise-grade design principles: deterministic logic, modular architecture, conservative cleaning strategies, complete traceability, and production-ready inference.
+
+---
+
+## 🚀 v2.0 Production System
+
+**Enterprise-Grade Autonomous Data Science Platform**
+
+The `ai_ds_v2/` package introduces a completely re-architected production system built for safety, determinism, and observability.
+
+### Key Features
+- **🛡️ Safety Guards**: Thread-based timeouts, execution step limits (50), and confidence validation.
+- **👁️ Observability**: Full telemetry tracking (success/failure, time, memory) and structured audit logs.
+- **⚡ Performance**: Optimized execution with exponential retry backoff and state checkpointing.
+- **🔧 Deterministic**: Rule-based workflow planning for predictable outcomes.
+
+### Architecture
+- **Orchestration**: `SupervisorRouter` manages agent execution with strict safety boundaries.
+- **Infrastructure**: Pydantic-typed schemas (`ai_ds_v2/schemas/`) and strict config management (`config.py`).
+- **Agents**: Specialized agents (`DataQuality`, `EDA`, `AutoML`, `SQL`) wrapping proven v1.0 logic.
 
 ---
 
@@ -395,6 +415,26 @@ RL-Optimized AutoML
 ├── QLearningAgent         - Sequential decision optimization
 └── RLOptimizedAutoML      - Full pipeline orchestration
 ```
+
+---
+
+### [v2.3 — Autonomous Supervisor](./autonomous_executor.py) ⭐ **NEW**
+
+**Purpose**: Production-grade agentic supervisor with Safety Contract enforcement
+
+**Key Features**:
+- **State Persistence**: Resume workflows after interruptions
+- **Dynamic Decision Engine**: Intelligent agent selection  
+- **Stage Readiness Logic**: Skip unnecessary steps
+- **Safety Contract**: Validates all outputs (8 rules)
+- **Fault Tolerance**: Automatic retries with safe fallbacks
+
+**Usage**:
+```bash
+python autonomous_executor.py data.csv --target price
+```
+
+See [`CHANGELOG.md`](./CHANGELOG.md) for upgrade details.
 
 ---
 
@@ -793,6 +833,8 @@ DS_agent/
 │   ├── shared/                        # Shared utilities
 │   │   └── mem0_config.py
 │   └── utils/                         # Helper functions
+│       ├── run_manager.py             # 🏃 Run isolation & path resolution
+│       └── context_manager.py         # 🧠 Global thread-safe pipeline context
 │
 ├── 🐳 Deployment
 │   ├── Dockerfile

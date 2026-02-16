@@ -665,7 +665,16 @@ class InsightDrivenFeatureEngineer:
         return self.log.to_dict()
     
     def save_creation_log(self, output_path: str):
-        """Save feature creation log to JSON file."""
-        with open(output_path, 'w', encoding='utf-8') as f:
-            f.write(self.log.to_json())
-        print(f"   💾 Saved feature creation log: {output_path}")
+        """Save feature creation log to JSON file (best-effort, never raises)."""
+        try:
+            from pathlib import Path
+            import json as _json
+            Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+            with open(output_path, 'w', encoding='utf-8') as f:
+                if hasattr(self.log, 'to_json'):
+                    f.write(self.log.to_json())
+                else:
+                    _json.dump(self.log, f, indent=4, default=str)
+            print(f"   💾 Saved feature creation log: {output_path}")
+        except Exception as e:
+            print(f"   ⚠️ Warning: Could not save creation log to {output_path}: {e}")

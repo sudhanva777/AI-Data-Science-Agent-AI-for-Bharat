@@ -169,6 +169,14 @@ def page_run_pipeline():
                     if result.returncode == 0:
                         st.success("✅ Pipeline completed successfully!")
                         
+                        # Extract run directory from output (if present)
+                        run_dir_line = [
+                            line for line in result.stdout.splitlines()
+                            if "run_" in line and ("Output" in line or "output" in line)
+                        ]
+                        if run_dir_line:
+                            st.info(f"📁 {run_dir_line[-1].strip()}")
+                        
                         # Show output
                         with st.expander("Pipeline Output", expanded=True):
                             st.code(result.stdout[-3000:] if len(result.stdout) > 3000 else result.stdout)

@@ -12,7 +12,7 @@ Usage:
     uvicorn api_server:app --reload --port 8000
 """
 
-from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks
+from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks, Request
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -29,6 +29,10 @@ import sys
 # Add project root to path
 PROJECT_ROOT = Path(__file__).parent
 sys.path.insert(0, str(PROJECT_ROOT))
+
+# Run & context management
+from ds_agent_v0_6.utils.run_manager import create_run_dir, get_run_dir
+from ds_agent_v0_6.utils.context_manager import create_context
 
 
 # ==================== API Models ====================
@@ -123,6 +127,42 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ==================== Pipeline Context Middleware ====================
+
+_TRAINING_ROUTES = {"/train", "/run-pipeline"}
+
+
+@app.middleware("http")
+async def pipeline_context_middleware(request: Request, call_next):
+    """
+    Auto-initialise Run Manager and Global Context for training requests.
+
+    Best-effort: failures are logged but never block the request.
+    """
+    if request.method == "POST" and request.url.path in _TRAINING_ROUTES:
+        try:
+            body_bytes = await request.body()
+            body_json = json.loads(body_bytes) if body_bytes else {}
+
+            run_dir = create_run_dir()
+            create_context(
+                run_dir=str(get_run_dir()),
+                target_column=body_json.get("target_column"),
+                problem_type=body_json.get("problem_type"),
+            )
+
+            # Re-inject body so the endpoint can still read it
+            async def _receive():
+                return {"type": "http.request", "body": body_bytes}
+
+            request._receive = _receive
+        except Exception as exc:
+            print(f"⚠️ Middleware context init (best-effort): {exc}")
+
+    response = await call_next(request)
+    return response
+
 
 # Global state
 MODELS = {}  # Loaded models cache (legacy)
@@ -461,6 +501,19 @@ async def run_training_job(job_id: str, data_path: str, target_col: str,
         JOBS[job_id]['status'] = 'running'
         JOBS[job_id]['progress'] = 10
         
+        # Run dir + context are now set by middleware.
+        # Resolve the current run dir (may fall back to job-level dir).
+        try:
+            run_dir = get_run_dir()
+        except RuntimeError:
+            # Fallback: middleware did not fire (e.g. background re-entry)
+            run_dir = create_run_dir(base_dir=str(OUTPUT_DIR / job_id))
+            create_context(
+                run_dir=str(run_dir),
+                target_column=target_col,
+                problem_type=None
+            )
+        
         # Import pipeline
         from main_pipeline_integrated import CompletePipeline
         
@@ -474,7 +527,7 @@ async def run_training_job(job_id: str, data_path: str, target_col: str,
             data_path=data_path,
             target_col=target_col,
             insights_path=None,
-            output_dir=str(OUTPUT_DIR / job_id)
+            output_dir=str(run_dir)
         )
         
         JOBS[job_id]['status'] = 'completed'
@@ -482,7 +535,8 @@ async def run_training_job(job_id: str, data_path: str, target_col: str,
         JOBS[job_id]['result'] = {
             'model_name': results['model_name'],
             'metrics': results['metrics'],
-            'output_dir': str(OUTPUT_DIR / job_id)
+            'output_dir': str(run_dir),
+            'run_dir': str(run_dir)
         }
         
     except Exception as e:

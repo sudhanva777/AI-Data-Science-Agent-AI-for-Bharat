@@ -1,23 +1,106 @@
-# Virtual environment
-venv/
-
-# Python cache
+# -----------------------------------------------------------------------------
+# CORE PYTHON & ENVIRONMENT
+# -----------------------------------------------------------------------------
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
 
-# Environment variables
-.env
-
-# Data files
-*.csv
-
-# Generated outputs
-eda_outputs/
-output*.txt
-
-# Vector DB / runtime storage
-qdrant_data/
-
-# OS files
+# -----------------------------------------------------------------------------
+# IDE & TOOLS
+# -----------------------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
 .DS_Store
 Thumbs.db
+.ipynb_checkpoints
+
+# -----------------------------------------------------------------------------
+# PROJECT SPECIFIC - OUTPUTS & ARTIFACTS
+# -----------------------------------------------------------------------------
+# MLflow
+mlruns/
+.trash/
+
+# Vector DB
+qdrant_storage/
+qdrant_data/
+
+# Generated Outputs
+outputs/
+api_outputs/
+pipeline_outputs/
+eda_outputs/
+checkpoints/
+v2_checkpoints/
+v2_audit_logs/
+wandb/
+
+# Test Runs
+test_run/
+test_run_v2/
+test_run_v2_clean/
+run_*/
+
+# -----------------------------------------------------------------------------
+# DATA & MODELS
+# -----------------------------------------------------------------------------
+*.csv
+*.tsv
+*.parquet
+*.pkl
+*.pickle
+*.joblib
+*.db
+*.sqlite
+*.sqlite3
+*.h5
+*.pt
+*.pth
+*.onnx
+
+# -----------------------------------------------------------------------------
+# LOGS & REPORTS
+# -----------------------------------------------------------------------------
+*.log
+debug_log.txt
+health_check_log.txt
+validation_log.json
+run_metadata.json
+feature_creation_log.json
+feature_selection_log.json
+evaluation_report.json
+profile_report.html
+
+# -----------------------------------------------------------------------------
+# EXCEPTIONS (Track these specific files if needed)
+# -----------------------------------------------------------------------------
+!datasets/dummy_data.csv
+!datasets/dummy_clean.csv
+!project_summary.json
