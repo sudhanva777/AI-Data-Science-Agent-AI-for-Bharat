@@ -52,9 +52,13 @@ class SupervisorRouter:
         self.state_manager = state_manager
         self.audit = audit_logger
 
-    def execute_plan(self, plan: ExecutionPlan) -> Dict[str, Any]:
+    def execute_plan(self, plan: ExecutionPlan, context: Dict[str, Any] = None) -> Dict[str, Any]:
         """
         Execute an entire plan with safety guards.
+
+        Args:
+            plan: The execution plan
+            context: Global context (dataset_path, target_column)
 
         Returns:
             {
@@ -64,6 +68,8 @@ class SupervisorRouter:
                 "telemetry": TelemetrySnapshot,
             }
         """
+        if context is None:
+            context = {}
         outputs: Dict[int, AgentOutput] = {}
         errors: list = []
         step_counter = 0
@@ -102,11 +108,17 @@ class SupervisorRouter:
             )
 
             # ── Build input ──────────────────────────────
-            input_data = {}
+            # Start with global context (dataset_path, etc.)
+            input_data = context.copy()
+            
+            # Allow step to override context if input_from is specified
             if step.input_from is not None and step.input_from in outputs:
                 prev = outputs[step.input_from]
                 if prev.success:
-                    input_data = prev.data
+                    input_data.update(prev.data)
+            
+            # Pass step configuration
+            input_data["step_config"] = step.model_dump()
 
             # ── Execute with retry backoff ────────────────
             result = self._execute_with_retry(agent, step.agent, input_data)

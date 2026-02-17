@@ -26,7 +26,18 @@ class ProfilerTool(BaseTool):
         )
 
     def _run_impl(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
-        data_path = input_data.get("data_path", "")
+        import logging
+        data_path = input_data.get("data_path") or input_data.get("dataset_path")
+        
+        logging.info(f"PROFILER DATASET: {data_path}")
+        
+        # HARD GUARD
+        if not data_path:
+             return {
+                "success": False,
+                "error": "Profiler blocked: dataset_path empty"
+            }
+            
         target_column = input_data.get("target_column", "")
 
         df = pd.read_csv(data_path)

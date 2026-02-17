@@ -179,7 +179,18 @@ def _run_v2(
     logger.info(f"v2 WorkflowPlanner: {plan.total_steps} steps planned")
 
     # ── Step 4: Execute via SupervisorRouter ────────
-    result = supervisor.execute_plan(plan)
+    # CRITICAL: Pass dataset_path so agents can use it!
+    execution_context = {
+        "dataset_path": data_path, # Standard key
+        "data_path": data_path,    # Legacy key
+        "target_column": target_column,
+        "output_dir": output_dir,
+        "mode": "v2"
+    }
+    
+    logger.info(f"Pipeline Context: {execution_context}")
+    logger.info(f"PIPELINE RECEIVED DATASET: {data_path}")
+    result = supervisor.execute_plan(plan, context=execution_context)
 
     return {
         "mode": "v2",

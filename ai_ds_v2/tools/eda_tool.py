@@ -24,7 +24,9 @@ class EDATool(BaseTool):
         )
 
     def _run_impl(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
-        data_path = input_data.get("data_path", "")
+        import logging
+        data_path = input_data.get("data_path") or input_data.get("dataset_path")
+        logging.info(f"EDA DATASET: {data_path}")
         
         # HARD GUARD
         if not data_path:
