@@ -48,8 +48,8 @@ python api_server.py
 # 7. Start dashboard (optional)
 streamlit run dashboard/app.py
 
-# 8. Start React Dashboard (Recommended — Premium SaaS UI)
-cd dashboard-ui && npm install && npm run dev
+# 8. Start DataMind UI (Recommended — Full React Control Panel)
+cd datamind-ui && npm install && npm run dev
 # → http://localhost:5173
 ```
 
@@ -500,27 +500,34 @@ Includes v1/v2 mode selector, CSV upload, results browser, and inference page.
 
 ---
 
-### Option B: React Dashboard (Premium SaaS UI)
+### Option B: DataMind UI (Recommended — Full React Control Panel)
+
+**Prerequisites**: Node.js 18+
 
 ```bash
-cd dashboard-ui
+# Terminal 1: Start Backend API
+cd DS_agent
+.\venv\Scripts\python.exe -m uvicorn api_server:app --reload --port 8000
+
+# Terminal 2: Start Frontend UI
+cd DS_agent/datamind-ui
 npm install    # first time only
 npm run dev
 # → http://localhost:5173
 ```
 
-**Requires**: Node.js 18+, FastAPI backend on port 8000.
-
 **Features**:
-- **SaaS Layout**: Professional 3-zone shell with sidebar navigation
-- **Pipeline Manager**: Drag-and-drop CSV upload with v1/v2 mode toggle
-- **Live Telemetry**: Real-time health polling and execution status
-- **Interactive Results**: 4 types of charts (Bar, Pie, Radar)
-- **Execution History**: Persistent local storage of all runs
-- **Model Library**: Browse and download trained models
-- **AI Insights**: Intelligent findings with semantic highlighting
+- **Dashboard**: System health, recent pipelines, quick stats
+- **Pipeline**: Real-time stage progress via SSE streaming
+- **Datasets**: Upload CSV, browse schemas, manage data
+- **Models**: Registry with metrics, one-click deploy/archive
+- **Monitoring**: Drift alerts, latency tracking, prediction rate
+- **SQL Analyst**: Execute queries with AI-generated insights
+- **AI Assistant**: Streaming multi-agent chat interface
 
-See [`dashboard-ui/README.md`](./dashboard-ui/README.md) for full docs.
+**Architecture**:
+- Frontend: React 19, Vite 7, TypeScript, Tailwind CSS v4, Zustand, React Query
+- Backend: FastAPI routers at `/api/v1/*` (datasets, models, monitoring, pipelines)
 
 ---
 
@@ -631,8 +638,8 @@ print(f'Improvement: {(rl[\"test_score\"] - baseline[\"test_score\"]):.4f}')
 # Option A: Streamlit dashboard
 streamlit run dashboard/app.py
 
-# Option B: React dashboard (premium)
-cd dashboard-ui && npm run dev
+# Option B: DataMind UI (recommended)
+cd datamind-ui && npm run dev
 
 # Upload datasets and experiment via UI
 # Choose v1 or v2 execution mode

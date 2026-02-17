@@ -1,0 +1,65 @@
+
+> datamind-ui@0.0.0 build
+> tsc -b && vite build
+
+src/api/endpoints.ts(1,10): error TS2305: Module '"./client"' has no exported member 'apiClient'.
+src/api/endpoints.ts(11,79): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(13,88): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(15,65): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(20,60): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(21,73): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(27,17): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(29,70): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(30,89): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(36,93): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(37,75): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(39,80): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(40,74): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(42,98): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(43,88): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(44,71): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(46,81): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(51,73): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(53,75): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(55,83): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(56,85): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(61,59): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(62,63): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(64,73): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(70,92): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(74,17): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(78,16): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(83,56): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(84,80): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(86,79): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(87,68): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(92,81): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(93,73): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(94,70): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(96,82): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(98,65): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/api/endpoints.ts(100,71): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/App.tsx(2,25): error TS2307: Cannot find module 'react-hot-toast' or its corresponding type declarations.
+src/pages/Datasets.tsx(44,9): error TS2769: No overload matches this call.
+  Overload 1 of 3, '(options: DefinedInitialDataOptions<unknown, Error, unknown, string[]>, queryClient?: QueryClient | undefined): DefinedUseQueryResult<unknown, Error>', gave the following error.
+    Object literal may only specify known properties, and 'onSuccess' does not exist in type 'DefinedInitialDataOptions<unknown, Error, unknown, string[]>'.
+  Overload 2 of 3, '(options: UndefinedInitialDataOptions<any, Error, any, string[]>, queryClient?: QueryClient | undefined): UseQueryResult<any, Error>', gave the following error.
+    Object literal may only specify known properties, and 'onSuccess' does not exist in type 'UndefinedInitialDataOptions<any, Error, any, string[]>'.
+  Overload 3 of 3, '(options: UseQueryOptions<any, Error, any, string[]>, queryClient?: QueryClient | undefined): UseQueryResult<any, Error>', gave the following error.
+    Object literal may only specify known properties, and 'onSuccess' does not exist in type 'UseQueryOptions<any, Error, any, string[]>'.
+src/pages/Models.tsx(58,9): error TS2769: No overload matches this call.
+  Overload 1 of 3, '(options: DefinedInitialDataOptions<unknown, Error, unknown, string[]>, queryClient?: QueryClient | undefined): DefinedUseQueryResult<unknown, Error>', gave the following error.
+    Object literal may only specify known properties, and 'onSuccess' does not exist in type 'DefinedInitialDataOptions<unknown, Error, unknown, string[]>'.
+  Overload 2 of 3, '(options: UndefinedInitialDataOptions<any, Error, any, string[]>, queryClient?: QueryClient | undefined): UseQueryResult<any, Error>', gave the following error.
+    Object literal may only specify known properties, and 'onSuccess' does not exist in type 'UndefinedInitialDataOptions<any, Error, any, string[]>'.
+  Overload 3 of 3, '(options: UseQueryOptions<any, Error, any, string[]>, queryClient?: QueryClient | undefined): UseQueryResult<any, Error>', gave the following error.
+    Object literal may only specify known properties, and 'onSuccess' does not exist in type 'UseQueryOptions<any, Error, any, string[]>'.
+src/pages/Monitoring.tsx(81,9): error TS2769: No overload matches this call.
+  Overload 1 of 3, '(options: DefinedInitialDataOptions<unknown, Error, unknown, string[]>, queryClient?: QueryClient | undefined): DefinedUseQueryResult<unknown, Error>', gave the following error.
+    Object literal may only specify known properties, and 'onSuccess' does not exist in type 'DefinedInitialDataOptions<unknown, Error, unknown, string[]>'.
+  Overload 2 of 3, '(options: UndefinedInitialDataOptions<{ driftAlerts: any; predictionRate: any; latency: any; accuracy: any; uptime: any; }, Error, { driftAlerts: any; predictionRate: any; latency: any; accuracy: any; uptime: any; }, string[]>, queryClient?: QueryClient | undefined): UseQueryResult<...>', gave the following error.
+    Object literal may only specify known properties, and 'onSuccess' does not exist in type 'UndefinedInitialDataOptions<{ driftAlerts: any; predictionRate: any; latency: any; accuracy: any; uptime: any; }, Error, { driftAlerts: any; predictionRate: any; latency: any; accuracy: any; uptime: any; }, string[]>'.
+  Overload 3 of 3, '(options: UseQueryOptions<{ driftAlerts: any; predictionRate: any; latency: any; accuracy: any; uptime: any; }, Error, { driftAlerts: any; predictionRate: any; latency: any; accuracy: any; uptime: any; }, string[]>, queryClient?: QueryClient | undefined): UseQueryResult<...>', gave the following error.
+    Object literal may only specify known properties, and 'onSuccess' does not exist in type 'UseQueryOptions<{ driftAlerts: any; predictionRate: any; latency: any; accuracy: any; uptime: any; }, Error, { driftAlerts: any; predictionRate: any; latency: any; accuracy: any; uptime: any; }, string[]>'.
+src/pages/Pipeline.tsx(115,21): error TS2367: This comparison appears to be unintentional because the types '"pending" | "running"' and '"failed"' have no overlap.
+src/system/uiFeedback.ts(1,19): error TS2307: Cannot find module 'react-hot-toast' or its corresponding type declarations.

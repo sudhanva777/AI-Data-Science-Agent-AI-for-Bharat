@@ -1,0 +1,62 @@
+# docker-compose.yml – SQL Analyst Agent Service
+# Add this service block to your existing v2.0 docker-compose.yml
+#
+# AI Data Science Employee v2.0 – SQL Analyst Agent Container
+# Stateless | FastAPI | Port 8002
+
+services:
+
+  # ── SQL Analyst Agent ──────────────────────────────────────────────────────
+  sql-analyst-agent:
+    build:
+      context: ./sql_analyst_agent
+      dockerfile: Dockerfile
+    container_name: sql-analyst-agent
+    restart: unless-stopped
+    ports:
+      - "8002:8002"
+    environment:
+      # Database connection — use read-only credentials in production
+      - SQL_AGENT_DB_URL=${SQL_AGENT_DB_URL:-sqlite:///./data/sample.db}
+
+      # Ollama LLM — connects to your existing Ollama service
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3}
+
+      # Execution limits
+      - QUERY_TIMEOUT_SECONDS=${QUERY_TIMEOUT_SECONDS:-30}
+      - MAX_RESULT_ROWS=${MAX_RESULT_ROWS:-10000}
+    volumes:
+      # SQLite dev volume — remove for production with external DB
+      - sql_agent_data:/app/data
+      # Execution logs
+      - sql_agent_logs:/app/logs
+    networks:
+      - ai_ds_network
+    depends_on:
+      - ollama
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import requests; requests.get('http://localhost:8002/health')" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+  # ── Reference: Existing Services (already in your compose) ────────────────
+  # These are shown for context only — they exist in your current docker-compose
+
+  # supervisor:
+  #   Add sql-analyst-agent to supervisor's environment so it can route to it:
+  #   - SQL_AGENT_URL=http://sql-analyst-agent:8002
+
+  # backend:
+  #   Add sql-analyst-agent URL to backend environment:
+  #   - SQL_AGENT_URL=http://sql-analyst-agent:8002
+
+volumes:
+  sql_agent_data:
+  sql_agent_logs:
+
+
+networks:
+  ai_ds_network:
+    external: true # Connects to your existing v2.0 network

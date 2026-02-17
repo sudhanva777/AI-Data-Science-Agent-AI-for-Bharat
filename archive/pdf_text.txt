@@ -1,0 +1,991 @@
+TABLE OF CONTENTS
+01 Master System Prompt
+02 Tech Stack Spec
+03 Design System
+04 Auth Pages Prompt
+05 Dashboard Prompt
+06 Pipeline Page Prompt
+07 AI Assistant Prompt
+08 SQL Analyst Prompt
+09 Models + Monitoring
+10 API Contract Map
+11 State Management
+12 WebSocket Protocol
+01
+The Master System Prompt
+How to use this document: Copy the prompt block for any page/component and paste it directly into Claude, GPT-4o,
+or your AI coding assistant. Each prompt is self-contained and production-ready. Start with Section 02 (Tech Stack)
+first, run that once, then use individual page prompts.
+MASTER CONTEXT PROMPT — PASTE THIS BEFORE EVERY PAGE PROMPT
+COPY
+You are building the frontend for "DataMind AI" — an AI Data Science Employee SaaS platform.
+SYSTEM OVERVIEW:
+M A S T E R  P R O D U C T I O N  P R O M P T  ·  V 2 . 0  S T A B L E
+The God-Level Frontend
+Build Prompt
+A complete, copy-paste-ready engineering specification for AI Data Science
+Employee v2.0 — every page, every API hook, every state, every animation.
+Nothing left vague.
+React + Vite + TypeScript
+TailwindCSS + shadcn/ui
+FastAPI WebSocket Backend
+- Users upload datasets (CSV, Excel, Parquet)
+- A backend Python DAG pipeline runs: Profiler → Quality → Cleaner → EDA → AutoML →
+Monitoring
+- A FastAPI backend exposes REST + WebSocket endpoints
+- An AI Supervisor agent coordinates all ML tasks
+- Users interact via a workspace dashboard, NOT a simple chatbot
+TECH STACK (non-negotiable):
+- React 18 + TypeScript + Vite
+- TailwindCSS (utility-first, no custom CSS files)
+- shadcn/ui components (use these, do not reinvent buttons/inputs/dialogs)
+- Framer Motion for all animations
+- React Query (TanStack Query v5) for all API data fetching + caching
+- Zustand for global state (auth, active pipeline, active dataset)
+- React Router v6 for navigation
+- Axios for HTTP (with interceptors for auth token)
+- Socket.io-client for WebSocket pipeline logs
+DESIGN LANGUAGE (critical — follow exactly):
+- Dark theme only. Background: #0a0a0f, Surface: #111118, Border: #1e1e2e
+- Accent color: #6c63ff (violet). Secondary: #38bdf8 (sky blue). Success: #34d399. Warning:
+#fb923c. Error: #f87171
+- Typography: Display/headings = "Syne" (Google Fonts, weight 700/800). Body = "DM Sans".
+Code/mono = "JetBrains Mono"
+- Border radius: cards=12px, buttons=8px, inputs=8px, tags=4px
+- NO gradients on backgrounds. Subtle top-border accent lines on cards only.
+- Spacing scale: 8px base unit. Use multiples: 8, 16, 24, 32, 48, 64px
+- Sidebar: 220px fixed width, collapsible on mobile
+- All transitions: duration-200 ease-in-out
+COMPONENT RULES:
+- Every data-fetching component must show: Loading skeleton → Data → Empty state → Error state
+- All mutations must show optimistic updates where possible
+- Use shadcn/ui Toast for all success/error feedback
+- Forms use React Hook Form + Zod validation
+- Tables use TanStack Table v8
+- Charts use Recharts (line, bar, area charts only — no pie charts)
+BACKEND BASE URL:
+- REST: http://localhost:8000/api/v1
+- WebSocket: ws://localhost:8000/ws
+- Auth: Bearer token in Authorization header (stored in Zustand, persisted in localStorage)
+FOLDER STRUCTURE (follow this exactly):
+src/
+components/
+02
+Tech Stack Setup Prompt
+Run this once to scaffold the entire project. This sets up every dependency, folder, config file, and base component
+correctly.
+ui/           ← shadcn components (never modify)
+layout/       ← Sidebar, Topbar, AppShell
+pipeline/     ← PipelineCanvas, PipelineNode, NodeLogs
+datasets/     ← DatasetCard, DatasetTable, UploadZone
+ai/           ← ChatPanel, MessageBubble, AgentStatus
+sql/          ← SQLEditor, ResultsGrid, InsightCard
+models/       ← ModelCard, MetricRow, DriftAlert
+charts/       ← RevenueChart, DriftChart, FeatureImportance
+pages/
+Auth.tsx      ← Login + Register + ForgotPassword
+Dashboard.tsx
+Datasets.tsx
+Pipeline.tsx
+Assistant.tsx
+SQL.tsx
+Models.tsx
+Monitoring.tsx
+hooks/
+useAuth.ts
+usePipeline.ts
+useDatasets.ts
+useWebSocket.ts
+useModels.ts
+store/
+authStore.ts
+pipelineStore.ts
+uiStore.ts
+api/
+client.ts     ← Axios instance with interceptors
+endpoints.ts  ← All API endpoint functions
+types/
+pipeline.ts
+dataset.ts
+model.ts
+user.ts
+PROMPT — PROJECT SCAFFOLD (RUN ONCE)
+COPY
+Create a production-ready React + Vite + TypeScript project for "DataMind AI" with the following
+setup:
+1. PACKAGE.JSON DEPENDENCIES (install all of these):
+react, react-dom, react-router-dom@6
+@tanstack/react-query@5, @tanstack/react-table@8
+zustand, axios
+framer-motion
+react-hook-form, @hookform/resolvers, zod
+socket.io-client
+recharts
+tailwindcss, @tailwindcss/typography, tailwind-merge, clsx
+class-variance-authority
+lucide-react
+@radix-ui/react-* (all shadcn dependencies)
+shadcn/ui (init with: npx shadcn-ui@latest init)
+cmdk (for command palette)
+2. VITE CONFIG (vite.config.ts):
+- Path alias: @ → ./src
+- Proxy: /api → http://localhost:8000
+- HMR enabled
+3. TAILWIND CONFIG:
+- Extend colors: add all DataMind brand colors as CSS variables
+- Add Syne, DM Sans, JetBrains Mono to fontFamily
+- darkMode: 'class', default to dark
+4. GLOBAL CSS (src/index.css):
+Set these CSS variables on :root.dark:
+--background: 10 10 15;
+--surface: 17 17 24;
+--surface2: 22 22 31;
+--border: 30 30 46;
+--accent: 108 99 255;
+--accent-sky: 56 189 248;
+--success: 52 211 153;
+--warning: 251 146 60;
+--error: 248 113 113;
+Import Google Fonts: Syne (700,800), DM Sans (300,400,500), JetBrains Mono (400,500)
+5. AXIOS CLIENT (src/api/client.ts):
+- Base URL from env: VITE_API_URL
+- Request interceptor: attach Bearer token from Zustand authStore
+- Response interceptor: on 401, clear auth state and redirect to /login
+- Response interceptor: on any error, extract backend error message for toast
+6. ZUSTAND STORES:
+authStore.ts:
+state: { user: User | null, token: string | null, isAuthenticated: boolean }
+actions: setAuth(user, token), clearAuth()
+persist: to localStorage
+pipelineStore.ts:
+state: { activePipelineId: string | null, activeDatasetId: string | null, stages:
+PipelineStage[] }
+actions: setActivePipeline, updateStage, resetPipeline
+uiStore.ts:
+state: { sidebarCollapsed: boolean, activeTab: string }
+actions: toggleSidebar, setActiveTab
+7. REACT QUERY SETUP (src/main.tsx):
+- QueryClient: staleTime=30000, retry=2, refetchOnWindowFocus=false
+- Wrap app in: QueryClientProvider, Toaster (shadcn), BrowserRouter
+8. ROUTER (src/App.tsx):
+Routes:
+/login → AuthPage (public)
+/register → AuthPage (public)
+/ → Dashboard (protected, redirect to /login if no token)
+/datasets → DatasetsPage (protected)
+/pipeline/:id → PipelinePage (protected)
+/assistant → AssistantPage (protected)
+/sql → SQLPage (protected)
+/models → ModelsPage (protected)
+/monitoring → MonitoringPage (protected)
+Create a ProtectedRoute wrapper that checks authStore.isAuthenticated.
+Create an AppShell layout component that wraps all protected routes with Sidebar + Topbar.
+OUTPUT EXPECTED:
+- Full file tree with all files created
+- All imports correct and resolving
+- `npm run dev` should start with no errors
+- Dark theme applied by default
+- Sidebar navigation working between all routes
+03
+Design System & Components
+C O L O R  T O K E N S
+→bg-background → #0a0a0f (page bg)
+→bg-surface → #111118 (cards, sidebar)
+→bg-surface2 → #16161f (inputs, hover)
+→border-default → #1e1e2e
+→accent-violet → #6c63ff (primary CTA)
+→accent-sky → #38bdf8 (secondary)
+→success → #34d399 (done states)
+→warning → #fb923c (drift alerts)
+→error → #f87171 (failures)
+T Y P O G R A P H Y  S C A L E
+→Page title: Syne 800, 24px, tracking-tight
+→Section title: Syne 700, 16px
+→Card title: DM Sans 600, 14px
+→Body: DM Sans 400, 13.5px, leading-relaxed
+→Labels: DM Sans 500, 11px, uppercase, tracking-wide
+→Mono data: JetBrains Mono 400, 12px
+→Code: JetBrains Mono 400, 13px, surface2 bg
+S H A R E D  C O M P O N E N T S  T O  B U I L D
+→StatCard (value, label, trend, accent color)
+→InsightCard (finding, confidence, action, severity)
+→PipelineNode (icon, label, status, progress)
+→DatasetRow (name, meta, status, actions)
+→ModelCard (name, metrics, status, retrain btn)
+→LogLine (timestamp, level, message)
+→AgentStatusDot (name, status, animated)
+A N I M A T I O N  R U L E S
+→Page enter: fadeInUp, duration 300ms, stagger
+children 50ms
+→Card hover: subtle translateY(-2px), shadow deepens
+→Pipeline running node: ring pulse, 2s infinite
+→Log stream: new items slide in from bottom
+→Sidebar collapse: width 220→64px, labels fade
+→Progress bars: width transition 500ms ease-out
+→Skeleton: shimmer left-to-right, 1.5s loop
+PROMPT — APPSHELL LAYOUT (SIDEBAR + TOPBAR)
+COPY
+Build the AppShell layout for DataMind AI with these exact specifications:
+SIDEBAR (src/components/layout/Sidebar.tsx):
+- Fixed left, 220px wide, full height, bg-surface, border-r border-default
+- Logo area (top): icon + "DataMind AI" in Syne 800, "v2.0 workspace" subtitle in text-muted
+- Nav sections with labels: "Core" (Dashboard, Datasets), "AI Engine" (Pipelines, Assistant),
+04
+Auth Pages Prompt
+API endpoints needed: POST /auth/login, POST /auth/register, POST /auth/forgot-password, POST /auth/refresh-
+token. Backend returns: { user: User, access_token: string, refresh_token: string }
+"Analytics" (SQL, Models, Monitoring), "Account" (Settings)
+- Each nav item: flex row, icon (lucide-react, 16px) + label, hover=bg-surface2, active=bg-
+accent/10 + left-2px accent border + text-accent-200
+- Active route detection via useLocation()
+- Dataset count badge on "Datasets" nav item (from React Query)
+- Bottom: user chip with avatar (initials), username, plan badge, "⋯" menu
+- Collapsible: when collapsed, show only icons, tooltip on hover (use shadcn Tooltip)
+- Collapse toggle button at bottom left
+- Mobile: overlay drawer, closes on route change
+TOPBAR (src/components/layout/Topbar.tsx):
+- Height 52px, bg-surface, border-b border-default, sticky top-0 z-10
+- Left: current page title (from uiStore) + breadcrumb
+- Center: command palette trigger (⌘K) — opens cmdk dialog with quick navigation
+- Right: notification bell (badge count from monitoring alerts), "Import Dataset" ghost button,
+"⚡ Run Pipeline" primary button (disabled if no active dataset)
+- Run Pipeline button: opens dataset selector sheet (shadcn Sheet), then triggers POST
+/pipelines
+COMMAND PALETTE (cmdk):
+Quick navigation to all pages, recent datasets, recent pipelines.
+Search across: page names, dataset names, model names.
+Keyboard: ⌘K to open, Escape to close, arrows to navigate, Enter to select.
+ALL STATES REQUIRED:
+- Desktop layout (default)
+- Mobile layout (hamburger menu, drawer sidebar)
+- Sidebar collapsed state
+- Active route highlighted correctly
+- Loading state for badge counts
+PROMPT — AUTH PAGE (LOGIN / REGISTER / FORGOT PASSWORD)
+COPY
+Build src/pages/Auth.tsx — a single page handling Login, Register, and Forgot Password views.
+LAYOUT:
+Full viewport, centered card, radial gradient background (subtle violet glow at 30% 20%, teal
+glow at 70% 80%).
+Grid overlay texture (1px lines, 40px grid, 20% opacity).
+Card: 420px wide, bg-surface, border border-default, rounded-2xl, p-10.
+Logo at top: icon + "DataMind AI" Syne 800 + "AI Data Science Employee" subtitle.
+Tab switcher: Login | Register (two tabs, line style not box style).
+LOGIN FORM (React Hook Form + Zod):
+Schema:
+email: z.string().email("Valid email required")
+password: z.string().min(8, "Min 8 characters")
+Fields: Email input, Password input (show/hide toggle with lucide Eye/EyeOff), Remember me
+checkbox.
+Submit: calls POST /api/v1/auth/login, on success stores token in Zustand + localStorage,
+navigates to /.
+Loading state: button shows spinner + "Signing in..." text, form disabled.
+Error state: shadcn Alert component below form with backend error message.
+Below form: "Forgot password?" link, "Try Demo" ghost button.
+REGISTER FORM:
+Schema:
+name: z.string().min(2)
+email: z.string().email()
+password: z.string().min(8).regex(/[A-Z]/, "Must contain uppercase")
+confirmPassword: z.string()
+.refine: passwords match
+Fields: Full name, Email, Password (with strength indicator bar), Confirm password.
+Password strength: show 4-segment bar (weak/fair/good/strong) below password input.
+Submit: POST /api/v1/auth/register, auto-login on success.
+FORGOT PASSWORD:
+Email only, POST /api/v1/auth/forgot-password.
+On success: replace form with success message + "Back to Login" button.
+DEMO MODE BUTTON:
+Sets a demo token in Zustand (hardcoded) and navigates to /.
+Should feel premium — not hidden.
+ANIMATIONS (Framer Motion):
+- Card: fadeIn + scale 0.97→1, duration 300ms, on mount
+- Tab switch: content fadeIn + slideLeft/Right, duration 200ms
+05
+Dashboard Prompt
+- Error alert: fadeIn + slideDown, duration 150ms
+- Success state: fadeIn with checkmark icon animation
+RESPONSIVE:
+Mobile: full-screen card (no rounded corners), simpler background.
+PROMPT — DASHBOARD PAGE
+COPY
+Build src/pages/Dashboard.tsx — the main workspace overview after login.
+DATA FETCHING (React Query):
+const { data: stats } = useQuery({ queryKey: ['dashboard-stats'], queryFn: () =>
+api.get('/dashboard/stats'), staleTime: 60000 })
+const { data: recentPipelines } = useQuery({ queryKey: ['recent-pipelines'], queryFn: () =>
+api.get('/pipelines?limit=5&sort=recent') })
+const { data: insights } = useQuery({ queryKey: ['recent-insights'], queryFn: () =>
+api.get('/insights?limit=3') })
+const { data: alerts } = useQuery({ queryKey: ['monitoring-alerts'], queryFn: () =>
+api.get('/monitoring/alerts?status=active') })
+API RESPONSE TYPES:
+DashboardStats: { datasets_count: number, jobs_run: number, best_model_f1: number, drift_alerts:
+number, trends: { datasets_delta: number, jobs_delta_pct: number } }
+Pipeline: { id, dataset_name, current_stage, status: 'pending'|'running'|'done'|'failed',
+started_at, duration_seconds }
+Insight: { id, type: 'finding'|'warning'|'anomaly', title, body, confidence, dataset_name,
+model_name, created_at }
+Alert: { id, severity: 'low'|'medium'|'high', message, model_id, created_at }
+LAYOUT (stagger children with Framer Motion):
+ROW 1 — Stat Cards (grid-cols-4, gap-4):
+Each StatCard shows: value (large Syne 800 number), label (mono uppercase), trend badge.
+StatCard props: { value, label, trend, trendDirection: 'up'|'down'|'neutral', accentColor }
+Colors: datasets=violet, jobs=sky, f1=green, drift=orange.
+Top border accent: 2px gradient matching accentColor.
+Skeleton: same size card with shimmer placeholder.
+06
+Pipeline Execution Prompt
+ROW 2 — Two columns (grid-cols-2, gap-4):
+LEFT: Recent Pipelines card.
+- TanStack Table with columns: Dataset, Stage, Status, Time
+- Status column: colored Tag component (pending=gray, running=violet+pulse dot, done=green,
+failed=red)
+- Row click → navigate to /pipeline/:id
+- Empty state: upload icon + "No pipelines yet. Upload a dataset to get started." + Upload
+button
+- Loading: 3 skeleton rows
+RIGHT: Latest AI Insights card.
+- InsightCard list (max 3)
+- InsightCard: left colored border (finding=violet, warning=orange, anomaly=red), title, body
+text, confidence badge, dataset chip
+- "View all insights" link at bottom
+- Empty state: brain icon + "Run your first pipeline to generate insights."
+ROW 3 — Monitoring Alerts banner (only if alerts.length > 0):
+Full width, orange border-l-4, bg-orange/5, list of alert messages with model links.
+Dismiss button per alert (DELETE /monitoring/alerts/:id, optimistic update).
+ROW 4 — Quick Actions:
+6 ghost buttons in a flex-wrap row: Upload Dataset, Run Pipeline, Ask AI Assistant, Open SQL
+Analyst, View Models, Schedule Monitoring.
+Each with lucide icon, routes to correct page.
+REAL-TIME UPDATES:
+If a pipeline is currently running (status='running'), subscribe to WebSocket /ws/pipeline/{id}.
+Update the RecentPipelines table row in real-time as stages complete.
+Use React Query's queryClient.setQueryData to merge WebSocket updates.
+ALL STATES REQUIRED:
+1. Loading (all skeleton)
+2. First-time user (empty state — no datasets, no pipelines, welcoming onboarding message)
+3. Active (data present, possible running pipeline)
+4. Error (one or more queries failed — show error inline, not full-page error)
+This is the most important page. It's your product's core "aha moment." Every animation, every live log update, every
+stage transition must feel alive and responsive. This is where users feel the system is intelligent.
+PROMPT — PIPELINE PAGE (THE "AHA MOMENT" PAGE)
+COPY
+Build src/pages/Pipeline.tsx and all pipeline sub-components. This is the most visually
+important page.
+ROUTE: /pipeline/:pipelineId — load pipeline by ID from URL param.
+DATA:
+const { data: pipeline } = useQuery({ queryKey: ['pipeline', pipelineId], queryFn: () =>
+api.get(`/pipelines/${pipelineId}`) })
+Pipeline type:
+{
+id: string
+dataset_id: string
+dataset_name: string
+status: 'pending' | 'running' | 'done' | 'failed'
+stages: PipelineStage[]
+created_at: string
+estimated_seconds: number
+}
+PipelineStage type:
+{
+name: 'profiler' | 'quality' | 'cleaner' | 'eda' | 'automl' | 'monitoring'
+status: 'pending' | 'running' | 'done' | 'failed' | 'skipped'
+started_at: string | null
+completed_at: string | null
+duration_seconds: number | null
+output_summary: Record | null
+error: string | null
+}
+WEBSOCKET INTEGRATION:
+const { logs, isConnected } = useWebSocket(`/ws/pipeline/${pipelineId}`)
+WebSocket message types:
+{ type: 'stage_update', stage: PipelineStage }  ← update stage status
+{ type: 'log', timestamp: string, level: 'info'|'ok'|'warn'|'error', message: string }
+{ type: 'pipeline_complete', pipeline: Pipeline }
+On stage_update: call queryClient.setQueryData to update pipeline stages in-place.
+On pipeline_complete: invalidate all pipeline queries + show success toast.
+LAYOUT:
+SECTION 1 — Header (pipeline name, dataset chip, status badge, timing, pause/cancel buttons):
+Status badge: running=violet+pulse, done=green, failed=red, pending=gray.
+"⏸ Pause" button → POST /pipelines/:id/pause (only when running).
+"✕ Cancel" button → DELETE /pipelines/:id (confirm dialog first).
+Overall progress: linear progress bar, computed from stages done/total.
+Elapsed time: live counter using useInterval hook.
+SECTION 2 — PipelineCanvas (the visual DAG):
+Horizontal scrollable flex row of PipelineNode components connected by arrows.
+Stages: Profiler → Quality → [Cleaner if needed] → EDA → AutoML → Monitoring
+PipelineNode component:
+- 120px wide card, centered content
+- Icon (emoji or lucide), stage name, status text
+- done: green border, checkmark overlay, no animation
+- running: violet border, pulsing ring animation (box-shadow keyframe), spinning loader
+- pending: 40% opacity, gray border
+- skipped: yellow border, "SKIPPED" label
+- failed: red border, X icon
+On click: open StageDetail drawer (shadcn Sheet, right side) with:
+- Stage name + status + timing
+- output_summary displayed as formatted key-value pairs
+- If error: error message in red callout
+- If done: "Key Findings" from output_summary
+Arrows between nodes: SVG arrows, color matches upstream node status.
+SECTION 3 — Two column layout (live logs + EDA preview):
+LEFT — Live Log Stream:
+Fixed height 280px, overflow-y-auto, dark terminal-style bg.
+LogLine component: timestamp (mono, muted) + level badge (color coded) + message.
+New log lines: Framer Motion AnimatePresence, slide in from bottom, fade in.
+Auto-scroll to bottom (useRef + useEffect on logs update, with "scroll to bottom" button if user
+scrolled up).
+"● LIVE" green badge in header when WebSocket connected, gray "DISCONNECTED" when not.
+RIGHT — Stage Preview Panel:
+Shows contextual output of the MOST RECENTLY COMPLETED stage.
+Profiler done → show: row count, column count, dtypes summary.
+Quality done → show: quality score bar, missing %, duplicate count.
+07
+AI Assistant Prompt
+Cleaner done → show: rows imputed, outliers flagged.
+EDA done → show: top 3 correlations, feature importance bar chart (Recharts HorizontalBar).
+AutoML done → show: best model name, F1 score, training time.
+Each preview renders InsightCard components from stage.output_summary.
+SECTION 4 — Results Section (visible only when status='done'):
+Animate in with Framer Motion (fadeIn + slideUp).
+Summary row: total time, stages completed, models trained.
+"View in Models" button → navigates to /models.
+"Ask AI about results" button → navigates to /assistant with pipeline context pre-loaded.
+"Download Report" button → GET /pipelines/:id/report (downloads PDF).
+ERROR RECOVERY:
+If a stage fails: show error panel below PipelineCanvas with:
+- Which stage failed + error message
+- "Retry This Stage" button → POST /pipelines/:id/retry-stage { stage_name }
+- "Restart Pipeline" button → POST /pipelines/:id/restart
+Both buttons show loading state, update pipeline via WebSocket.
+ANIMATIONS CHECKLIST:
+✓ PipelineNode status transitions (Framer Motion layout animations)
+✓ Progress bar smooth width transitions
+✓ Log lines AnimatePresence
+✓ Results section entrance animation
+✓ Stage pulse ring (CSS keyframes, not JS)
+✓ Page initial load stagger (parent variants with staggerChildren 0.08s)
+PROMPT — AI ASSISTANT CHAT PAGE
+COPY
+Build src/pages/Assistant.tsx — the AI chat workspace. NOT a full-screen chatbot. A split-panel
+workspace.
+LAYOUT: Two-panel split (flex, gap-4)
+LEFT: Chat panel (flex-1, min-w-0)
+RIGHT: Context panel (320px fixed, flex-col gap-4)
+CHAT PANEL:
+Height: calc(100vh - 120px), flex-col, bg-surface, rounded-xl, border.
+Header:
+- AI "orb": 28px circle, gradient violet→sky, pulsing ring animation
+- "AI Supervisor" title, "● Online · All agents ready" subtitle (green, real status from GET
+/assistant/status)
+- Active dataset chip (from pipelineStore.activeDatasetId)
+- "New Chat" button → clears messages in local state
+Messages area (flex-1, overflow-y-auto, p-4, gap-3):
+Message type:
+{
+id: string
+role: 'user' | 'assistant'
+content: string
+timestamp: Date
+isStreaming?: boolean
+actions?: { label: string, action: string }[]  ← AI can suggest action buttons
+metadata?: { stage?: string, confidence?: number, dataset?: string }
+}
+MessageBubble component:
+user: align-self-end, bg-accent/20, border-accent/30, rounded-lg rounded-br-sm
+assistant: align-self-start, bg-surface2, border-default, rounded-lg rounded-bl-sm
+Streaming state: show animated cursor ▌ at end of text while isStreaming=true
+Action buttons (if present): flex row of ghost buttons below message, clicking sends the
+action as next user message
+Markdown: render basic markdown (bold, code, lists) using a lightweight parser or react-
+markdown
+Quick Action chips (above input):
+"📊 Run EDA", "🤖 Train Model", "🗄️ Generate SQL", "🧹 Clean Data", "📝 Explain Insights"
+Clicking: inserts text into input + immediately sends
+Input area:
+Textarea (auto-resize, max 4 rows), send button (arrow icon).
+Enter to send, Shift+Enter for new line.
+Disabled + show spinner when awaiting AI response.
+Attach dataset button (opens dataset selector).
+CHAT API:
+POST /api/v1/assistant/chat
+Body: { message: string, session_id: string, dataset_id: string | null, pipeline_context:
+PipelineContext | null }
+Response: Server-Sent Events (SSE) stream for streaming response.
+08
+SQL Analyst Prompt
+Use EventSource or fetch with ReadableStream for SSE.
+Update message content character by character as chunks arrive.
+On stream end: set isStreaming=false, parse any action suggestions from final JSON chunk.
+Session management:
+session_id: generated UUID on page load, stored in component state.
+Full conversation history sent on each message (keep last 20 messages to limit token usage).
+RIGHT PANEL — Context Cards:
+Card 1 — Active Dataset:
+GET /datasets/:id for active dataset.
+Show: name, rows, columns, missing%, quality score.
+"Change Dataset" button → shadcn Popover with dataset selector.
+Card 2 — Agent Activity:
+GET /assistant/agents/status (poll every 5s when chat is open).
+AgentStatusDot per agent: Supervisor, EDA, AutoML, SQL, Cleaning.
+Each: status dot (green=active, violet+pulse=working, gray=standby) + name + status label.
+Card 3 — Suggested Actions:
+Context-aware suggestions based on last assistant message.
+Parse assistant messages for suggested next steps, render as clickable buttons.
+Default suggestions: "Generate PDF Report", "Export SQL Queries", "Schedule Monitoring".
+Card 4 — Chat History:
+GET /assistant/sessions (list of past sessions with first message preview).
+Click session → load that session's messages (GET /assistant/sessions/:id/messages).
+STATES:
+- No dataset selected: show "Select a dataset to get started" prompt in center of chat
+- AI thinking: dots animation (three dots pulsing) in assistant message bubble
+- Error response: red-bordered message bubble with retry button
+- Disconnected: banner "AI service temporarily unavailable" with retry
+PROMPT — SQL ANALYST WORKSPACE
+COPY
+Build src/pages/SQL.tsx — a mini data analyst workspace with AI SQL generation.
+LAYOUT: Two columns (60/40 split)
+LEFT COLUMN (60%):
+Card 1 — SQL Editor:
+Use CodeMirror 6 (@codemirror/lang-sql) for the editor.
+Theme: custom dark theme matching app colors (violet keywords, teal functions, green
+strings).
+Toolbar: dataset selector, "▶ Run Query" primary button, "💬 Explain" ghost button, "⬇
+Export" ghost button.
+Keyboard shortcut: Ctrl+Enter / Cmd+Enter to run query.
+Editor min-height: 160px, max-height: 320px, auto-resize.
+Card 2 — AI SQL Generator:
+Simple row: natural language input + "Generate SQL" button.
+POST /sql/generate { prompt: string, dataset_id: string, schema: TableSchema[] }
+On response: insert generated SQL into editor with animation (typewriter effect using Framer
+Motion).
+Show "AI Generated" badge in editor toolbar after generation.
+Query history dropdown: last 10 queries with timestamps (stored in localStorage).
+RIGHT COLUMN (40%):
+Card — Table Schema:
+GET /datasets/:id/schema → list of columns with name, type, nullable, sample_values.
+Accordion list: click column to see: type badge, null%, unique count, min/max.
+"Click to insert column name" on each row (inserts into editor at cursor).
+BELOW (full width):
+Results Grid:
+TanStack Table with virtual scrolling for large results.
+Column headers: sortable, resizable.
+Cell rendering: number formatting (locale), date formatting, long text truncation with
+tooltip.
+Status bar: row count, execution time (ms), "Query successful" in green.
+Error state: red callout with SQL error message from backend.
+Loading state: skeleton rows with correct column count.
+Empty state: "Query returned 0 rows" with suggestion to check WHERE clause.
+AI Insight on Results:
+After successful query with results: POST /sql/analyze-results { query, results_sample,
+dataset_id }
+Show InsightCard with AI-generated insight about the data.
+Only show if results have more than 5 rows.
+Can be dismissed.
+09
+Models & Monitoring Prompts
+API ENDPOINTS:
+POST /sql/execute { query: string, dataset_id: string } → { rows: any[], columns: string[],
+execution_ms: number, row_count: number }
+POST /sql/generate { prompt: string, dataset_id: string } → { sql: string, explanation: string }
+GET /datasets/:id/schema → { columns: Column[] }
+POST /sql/analyze-results → { insight: string, confidence: number, suggested_action: string }
+STATES:
+- No dataset: placeholder "Select a dataset above to start querying"
+- Query running: editor disabled, button shows spinner
+- Error: CodeMirror error gutter markers on the failing line
+- Large result set (>1000 rows): show warning "Showing first 1000 rows, export for full results"
+PROMPT — MODELS PAGE
+COPY
+Build src/pages/Models.tsx — the trained model library.
+DATA:
+GET /models → Model[]
+Model type: { id, name, type: 'regressor'|'classifier'|'clusterer', dataset_name, algorithm,
+metrics: { f1?, accuracy?, rmse?, r2?, auc? }, status: 'trained'|'deployed'|'drift'|'archived',
+trained_at, size_mb, feature_count }
+LAYOUT:
+TOP: Filter bar — status filter chips (All, Deployed, Drift Alert, Archived) + sort dropdown
+(Newest, Best F1, Largest).
+GRID: grid-cols-3, gap-4 → ModelCard components.
+ModelCard:
+- Header: model name (Syne 700) + algorithm chip + status badge
+- Status colors: deployed=green, drift=orange, archived=gray, trained=blue
+- Drift status: orange border, warning icon, "⚠ Retrain Recommended" label
+- Metrics grid: 2x2, each metric with label + mono value
+- Dataset chip + "Trained X ago" timestamp
+- Footer buttons: "View Details" + "Retrain" (if drift) or "Deploy" (if trained, not deployed)
+or "Rollback" (if deployed)
+- Hover: subtle lift (translateY -2px), border brightens to accent
+"+ Train New Model" card: dashed border, centered plus icon + text, links to /pipeline
+Model Detail Sheet (shadcn Sheet, right side, 480px):
+Opens on "View Details" click.
+Tabs: Overview | Feature Importance | Training Log | Versions
+Overview: all metrics, confusion matrix (for classifiers, rendered as CSS grid), dataset info.
+Feature Importance: HorizontalBarChart (Recharts) with top 10 features.
+Training Log: scrollable log of training messages.
+Versions: list of all retrained versions with metrics comparison.
+MUTATIONS:
+POST /models/:id/deploy → optimistic update status to 'deployed'
+POST /models/:id/retrain → opens pipeline for that dataset + shows toast "Retraining started"
+DELETE /models/:id → confirm dialog, removes from list
+PROMPT — MONITORING PAGE
+COPY
+Build src/pages/Monitoring.tsx — live model health dashboard.
+DATA (poll every 30s):
+GET /monitoring/overview → { models_live: number, drift_alerts: number, predictions_per_hour:
+number, avg_latency_ms: number }
+GET /monitoring/drift → DriftReport[]
+GET /monitoring/predictions → PredictionTimeSeries
+GET /monitoring/alerts → Alert[]
+DriftReport: { model_id, model_name, psi_score: number, feature_drifts: FeatureDrift[],
+recommendation: string, severity: 'low'|'medium'|'high' }
+FeatureDrift: { feature_name, psi, status: 'stable'|'warning'|'critical' }
+LAYOUT:
+ROW 1 — 4 stat cards (same StatCard component from Dashboard):
+Models Live | Drift Alerts | Predictions/hr | Avg Latency
+ROW 2 — Two columns:
+LEFT — Drift Monitor per model:
+Each DriftReport → DriftCard:
+Header: model name + overall PSI score badge (green<0.1, orange 0.1-0.2, red>0.2) +
+severity
+Feature drift list: each FeatureDrift as a progress bar (PSI as percentage of danger
+threshold)
+10
+Complete API Contract Map
+METHOD
+ENDPOINT
+USED IN
+RESPONSE SHAPE
+POST
+/auth/login
+Auth
+{ user, access_token, refresh_token }
+POST
+/auth/register
+Auth
+{ user, access_token }
+POST
+/auth/refresh
+Axios interceptor
+{ access_token }
+GET
+/dashboard/stats
+Dashboard
+DashboardStats
+GET
+/datasets
+Datasets, Sidebar
+Dataset[]
+POST
+/datasets/upload
+Datasets
+Dataset (multipart/form-data)
+GET
+/datasets/:id/schema
+SQL
+{ columns: Column[] }
+DELETE
+/datasets/:id
+Datasets
+{ success: true }
+stable: green bar, warning: orange bar, critical: red bar + flashing
+"Auto-Retrain" button → POST /monitoring/:modelId/trigger-retrain
+"Dismiss" button → POST /monitoring/alerts/:id/dismiss
+RIGHT — Prediction Volume Chart:
+Recharts AreaChart, last 7 days, one line per deployed model.
+Custom tooltip showing exact counts.
+X-axis: day labels. Y-axis: prediction count.
+Chart header: date range picker (7d / 30d / 90d).
+ROW 3 — Alert Feed:
+GET /monitoring/alerts?limit=20, poll every 60s.
+Timeline-style list: timestamp + severity icon + message + affected model link + dismiss
+button.
+New alerts animate in with Framer Motion (slideDown from top).
+Filter: All | High | Medium | Low.
+WEBSOCKET for live alerts:
+Subscribe to /ws/monitoring.
+On alert message: add to alert list with AnimatePresence, show toast notification.
+On drift_update: update DriftCard PSI values in real-time.
+METHOD
+ENDPOINT
+USED IN
+RESPONSE SHAPE
+GET
+/pipelines
+Dashboard, Datasets
+Pipeline[]
+POST
+/pipelines
+Topbar
+Pipeline
+GET
+/pipelines/:id
+Pipeline
+Pipeline (with stages)
+POST
+/pipelines/:id/pause
+Pipeline
+{ status: 'paused' }
+POST
+/pipelines/:id/retry-stage
+Pipeline
+Pipeline
+GET
+/pipelines/:id/report
+Pipeline
+PDF file download
+GET
+/insights
+Dashboard
+Insight[]
+POST
+/assistant/chat
+Assistant
+SSE stream of text chunks
+GET
+/assistant/status
+Assistant
+{ agents: AgentStatus[] }
+GET
+/assistant/sessions
+Assistant
+Session[]
+POST
+/sql/execute
+SQL
+QueryResult
+POST
+/sql/generate
+SQL
+{ sql, explanation }
+POST
+/sql/analyze-results
+SQL
+{ insight, confidence, action }
+GET
+/models
+Models
+Model[]
+POST
+/models/:id/deploy
+Models
+Model
+POST
+/models/:id/retrain
+Models
+{ pipeline_id }
+GET
+/monitoring/overview
+Monitoring
+MonitoringStats
+GET
+/monitoring/drift
+Monitoring
+DriftReport[]
+GET
+/monitoring/alerts
+Dashboard, Monitoring
+Alert[]
+WS
+/ws/pipeline/:id
+Pipeline, Dashboard
+PipelineEvent stream
+WS
+/ws/monitoring
+Monitoring
+AlertEvent stream
+PROMPT — API CLIENT + ALL ENDPOINT FUNCTIONS
+COPY
+Build src/api/client.ts and src/api/endpoints.ts with these specs:
+client.ts:
+11
+State Management Architecture
+🔐
+authStore
++
+⚡
+pipelineStore
++
+🖥️
+uiStore
+→
+🔄
+React Query
+→
+🧩
+Components
+Golden Rule: Zustand stores hold ephemeral UI state and auth credentials only. All server data lives in React Query
+cache. Never duplicate server data in Zustand. Never store API responses in Zustand stores.
+Z U S T A N D  ( C L I E N T  S T A T E )
+R E A C T  Q U E R Y  ( S E R V E R  S T A T E )
+- Axios instance, baseURL from import.meta.env.VITE_API_URL
+- Request interceptor: get token from authStore (using getState(), NOT useStore hook), set
+Authorization: Bearer {token}
+- Response interceptor:
+- On 401: call POST /auth/refresh with refresh_token from authStore, retry original request
+with new token. If refresh fails, call authStore.clearAuth() and redirect window.location to
+/login.
+- On any error: extract error.response.data.detail (FastAPI format) or error.message as
+readable string.
+- Export: apiClient (the axios instance)
+endpoints.ts:
+Export typed async functions for every endpoint above.
+Use proper TypeScript generics: const getDatasets = (): Promise =>
+apiClient.get('/datasets').then(r => r.data)
+Group by domain: authApi, datasetApi, pipelineApi, assistantApi, sqlApi, modelApi, monitoringApi
+All functions should accept typed parameters and return typed responses.
+Include JSDoc comments explaining what each function does.
+useWebSocket.ts hook:
+import { io } from 'socket.io-client'
+Accept: url string, options { enabled: boolean }
+Manage: socket connection lifecycle (connect on mount, disconnect on unmount)
+Return: { logs: LogLine[], isConnected: boolean, lastMessage: any }
+Use useEffect cleanup to disconnect on unmount.
+Reconnect automatically with exponential backoff on disconnect.
+→User auth state (token, user object, isAuthenticated)
+→Active dataset ID (which dataset user is working on)
+→Active pipeline ID (for WebSocket subscription)
+→Sidebar collapsed state
+→Current page/tab title (for Topbar)
+→Theme preference (always dark for now)
+→All dataset lists + individual datasets
+→All pipeline data + stages
+→Dashboard stats (60s stale time)
+→Model library + model details
+→Monitoring data (30s stale time)
+→Chat session history
+→SQL query results (no stale time — always fresh)
+PROMPT — ALL ZUSTAND STORES (COMPLETE IMPLEMENTATION)
+COPY
+Build all three Zustand stores with TypeScript, immer middleware, and persistence where needed.
+src/store/authStore.ts:
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import { immer } from 'zustand/middleware/immer'
+interface User { id: string; name: string; email: string; plan: 'free'|'pro'|'enterprise' }
+interface AuthState {
+user: User | null
+token: string | null
+refreshToken: string | null
+isAuthenticated: boolean
+setAuth: (user: User, token: string, refreshToken: string) => void
+updateToken: (token: string) => void
+clearAuth: () => void
+}
+Use persist middleware to save to localStorage (key: 'datamind-auth').
+Exclude sensitive data from devtools in production.
+src/store/pipelineStore.ts:
+interface PipelineState {
+activePipelineId: string | null
+activeDatasetId: string | null
+activeDatasetName: string | null
+setActiveDataset: (id: string, name: string) => void
+setActivePipeline: (id: string) => void
+clearActive: () => void
+}
+No persistence needed — reset on page load.
+src/store/uiStore.ts:
+12
+WebSocket Protocol Spec
+Backend requirement for FastAPI: Your FastAPI backend must implement these WebSocket endpoints exactly. Share
+this section with whoever builds the backend (or use it yourself).
+EVENT TYPE
+DIRECTION
+PAYLOAD
+FRONTEND ACTION
+stage_update
+Server→Client
+{ type, stage: PipelineStage }
+Update stage in React Query cache
+log
+Server→Client
+{ type, timestamp, level, message }
+Append to log stream, auto-scroll
+pipeline_complete
+Server→Client
+{ type, pipeline: Pipeline }
+Invalidate queries, show success toast
+pipeline_failed
+Server→Client
+{ type, error, stage_name }
+Show error panel, enable retry
+drift_alert
+Server→Client
+{ type, alert: Alert }
+Add to alert feed, show toast
+ping
+Client→Server
+{ type: 'ping' }
+Keep-alive every 30s
+pong
+Server→Client
+{ type: 'pong' }
+Confirm connected status
+interface UIState {
+sidebarCollapsed: boolean
+pageTitle: string
+commandPaletteOpen: boolean
+toggleSidebar: () => void
+setPageTitle: (title: string) => void
+openCommandPalette: () => void
+closeCommandPalette: () => void
+}
+Persist: sidebarCollapsed to localStorage (key: 'datamind-ui').
+PROMPT — USEWEBSOCKET HOOK (COMPLETE)
+COPY
+Build src/hooks/useWebSocket.ts — a robust WebSocket hook for pipeline and monitoring updates.
+import { useEffect, useRef, useState, useCallback } from 'react'
+Final deployment checklist before going live: Set VITE_API_URL and VITE_WS_URL in .env.production. Enable HTTPS
+(WSS, not WS). Set CORS on FastAPI to your frontend domain. Add Sentry for error tracking. Add a loading screen
+import { useQueryClient } from '@tanstack/react-query'
+import { useAuthStore } from '@/store/authStore'
+Hook signature:
+useWebSocket(room: string, options?: { enabled?: boolean, onMessage?: (msg: any) => void })
+Returns: { logs: LogLine[], isConnected: boolean, connectionState:
+'connecting'|'connected'|'disconnected'|'error' }
+Implementation requirements:
+1. Connect to: ${VITE_WS_URL}/${room}?token=${authToken}
+2. On connect: set connectionState='connected', start 30s ping interval
+3. On message: parse JSON, dispatch to correct handler based on msg.type:
+- 'log': append to logs state (max 500 lines, trim oldest if exceeded)
+- 'stage_update': call queryClient.setQueryData to update pipeline stage
+- 'pipeline_complete': call queryClient.invalidateQueries(['pipelines'])
+- 'pipeline_failed': same as complete + store error in component state
+- 'drift_alert': call queryClient.invalidateQueries(['monitoring-alerts'])
+- call options.onMessage(msg) for any message (allow page-level handling)
+4. On disconnect: set connectionState='disconnected', schedule reconnect with backoff:
+- Attempt 1: after 1s
+- Attempt 2: after 3s
+- Attempt 3: after 10s
+- After 3 failures: set connectionState='error', stop trying
+5. On unmount: clearInterval ping, close socket, cancel reconnect timer
+6. Token refresh: if WebSocket closes with code 4001 (unauthorized), refresh token then
+reconnect
+LogLine type:
+{ id: string, timestamp: string, level: 'info'|'ok'|'warn'|'error', message: string }
+Usage example in Pipeline.tsx:
+const { logs, isConnected, connectionState } = useWebSocket(`pipeline/${pipelineId}`, {
+enabled: pipeline?.status === 'running',
+onMessage: (msg) => {
+if (msg.type === 'pipeline_complete') {
+toast.success('Pipeline completed successfully!')
+navigate(`/models`)
+}
+}
+})
+(logo + progress bar) while the app bundle hydrates. Run Lighthouse — target 90+ Performance score. Test all
+WebSocket reconnection flows manually.
+React 18 + TypeScript
+Vite
+TailwindCSS
+shadcn/ui
+Framer Motion
+React Query v5
+Zustand
+TanStack Table
+CodeMirror 6
+Recharts
+Socket.io
+React Hook Form + Zod
+DataMind AI · Frontend Prompt v2.0 · Built for Sudhanva Patil · Production-ready · Nothing left vague

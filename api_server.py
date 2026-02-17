@@ -128,6 +128,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# New API Routers (DataMind UI)
+from api.routers import datasets, models, pipelines, monitoring
+
+app.include_router(datasets.router, prefix="/api/v1")
+app.include_router(models.router, prefix="/api/v1")
+app.include_router(pipelines.router, prefix="/api/v1")
+app.include_router(monitoring.router, prefix="/api/v1")
+
 # ==================== Pipeline Context Middleware ====================
 
 _TRAINING_ROUTES = {"/train", "/run-pipeline"}

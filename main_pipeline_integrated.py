@@ -618,5 +618,42 @@ def main():
     print(f"📈 Metrics: {results['metrics']}")
 
 
+
+# -----------------------------------------------------------------------------
+# Unified Execution Wrapper
+# -----------------------------------------------------------------------------
+
+def run_pipeline(
+    dataset_path: str,
+    target: str,
+    mode: str = "v2",
+    output_dir: str = None,
+    use_rl: bool = True
+) -> Dict[str, Any]:
+    """
+    Unified entry point for the Streamlit Dashboard.
+    Delegates to pipeline_router.py to handle v1/v2 switching.
+    """
+    import os
+    
+    # HARD VALIDATION
+    if not dataset_path:
+        raise ValueError("Pipeline blocked: dataset_path is empty")
+
+    if not os.path.exists(dataset_path):
+        raise FileNotFoundError(f"Dataset missing: {dataset_path}")
+        
+    from pipeline_router import run_pipeline as router_run
+    
+    return router_run(
+        data_path=dataset_path,
+        target_column=target,
+        mode=mode,
+        output_dir=output_dir,
+        use_rl=use_rl
+    )
+
+
 if __name__ == "__main__":
+
     main()

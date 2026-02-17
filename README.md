@@ -175,29 +175,33 @@ streamlit run dashboard/app.py
 
 ---
 
-### React Dashboard UI ⭐ **NEW**
+### DataMind UI — React Control Panel ⭐ **NEW**
 
-**Premium white-theme SaaS dashboard** built with React + Vite + Tailwind CSS:
+**Event-driven, cloud-native AI control panel** built with React + Vite + TypeScript:
 
 ```bash
-cd dashboard-ui
+cd datamind-ui
 npm install
 npm run dev
 # → http://localhost:5173
 ```
 
-**Highlights**:
-- **SaaS Architecture**: 3-zone layout with sidebar navigation
-- **Pipeline Manager**: Drag-and-drop CSV upload with v1/v2 mode toggle
-- **Live Telemetry**: Real-time health polling and execution status
-- **Interactive Results**: 4 types of charts (Bar, Pie, Radar)
-- **Execution History**: Persistent local storage of all runs
-- **Model Library**: Browse and download trained models
-- **AI Insights**: Intelligent findings with semantic highlighting
+**Architecture**:
+- **Event Bus + Stream Manager**: Real-time SSE for pipeline progress & AI assistant
+- **React Query (TanStack v5)**: Automatic data fetching, caching & refetching
+- **Zustand Stores**: Global state for pipelines, datasets, models, monitoring
+- **Action Dispatchers**: Centralized side-effect management
 
-**Tech**: React 18, Vite, Tailwind CSS v4, Zustand, Recharts, Lucide React
+**Pages**:
+- **Dashboard**: Overview metrics, health status, recent activity
+- **Pipeline**: Real-time stage visualization with progress streaming
+- **Datasets**: Upload, browse, and inspect dataset schemas
+- **Models**: Model registry with metrics, deploy/archive actions
+- **Monitoring**: Drift alerts, latency tracking, prediction rate
+- **SQL Analyst**: Run queries with AI-generated insights
+- **AI Assistant**: Streaming chat with multi-agent routing
 
-See [`dashboard-ui/README.md`](./dashboard-ui/README.md) for full documentation.
+**Tech**: React 19, Vite 7, TypeScript 5.9, Tailwind CSS v4, Zustand, React Query, Recharts, Lucide React
 
 ---
 
@@ -616,32 +620,31 @@ curl -X POST http://localhost:8000/predict \
 
 #### 📊 Start Dashboards
 
-**Streamlit dashboard** (legacy):
+**Option A: Streamlit Dashboard** (legacy):
 
 ```bash
 streamlit run dashboard/app.py
 # → http://localhost:8501
 ```
 
-**### Option B: React Dashboard (Premium UI)
+**Option B: DataMind UI** (recommended — full-featured React control panel):
 
 ```bash
-cd dashboard-ui
+cd datamind-ui
 npm install    # first time only
 npm run dev
 # → http://localhost:5173
 ```
 
-**Requires**: Node.js 18+, FastAPI backend on port 8000.
+**Requires**: Node.js 18+, FastAPI backend running on port 8000.
 
 **Features**:
-- Drag-and-drop CSV upload with v1/v2 mode toggle
-- Full execution history and model library
-- Real-time telemetry and health status
-- Interactive visualizations and AI insights
-- Modern white minimalist design
-
-See [`dashboard-ui/README.md`](./dashboard-ui/README.md) for full docs.
+- Real-time pipeline progress via Server-Sent Events
+- Dataset management with schema inspection
+- Model registry with one-click deploy
+- Monitoring dashboard with drift alerts
+- SQL analyst with AI-powered insights
+- Streaming AI assistant chat
 
 ---
 
@@ -836,10 +839,17 @@ DS_agent/
 ├── 📱 Dashboards
 │   ├── dashboard/
 │   │   └── app.py                     # Streamlit interactive UI
-│   └── dashboard-ui/                  # React premium dashboard ⭐ NEW
-│       ├── src/components/            # UI components (Layout, Common, etc.)
-│       ├── src/pages/                 # Application routes
-│       └── src/store/                 # Zustand state management
+│   ├── datamind-ui/                   # React AI Control Panel ⭐ NEW
+│   │   ├── src/api/                   # API clients & adapters
+│   │   ├── src/system/                # EventBus, StreamManager, Actions
+│   │   ├── src/stores/                # Zustand global state
+│   │   ├── src/pages/                 # 7 application pages
+│   │   └── src/components/            # UI components
+│   └── api/routers/                   # FastAPI backend routers ⭐ NEW
+│       ├── datasets.py                # /api/v1/datasets
+│       ├── models.py                  # /api/v1/models
+│       ├── monitoring.py              # /api/v1/monitoring
+│       └── pipelines.py               # /api/v1/pipelines
 │
 ├── 🏗️ Infrastructure (REQUIRED)
 │   └── infrastructure/
@@ -934,6 +944,7 @@ main_pipeline_integrated.py
 └── inference_bundle.py ✅
 
 api_server.py + dashboard/app.py ✅
+api_server.py + datamind-ui/ ✅ (React UI + /api/v1 routers)
 ```
 
 ---
@@ -962,9 +973,9 @@ For issues, questions, or contributions, please [open an issue](https://github.c
 
 ---
 
-**Version**: 2.1  
+**Version**: 2.2  
 **Last Updated**: February 17, 2026  
-**Status**: ✅ Production-Ready (v1+v2 Co-existence + React Dashboard + AutoML)
+**Status**: ✅ Production-Ready (v1+v2 Co-existence + DataMind UI + AutoML + Backend API)
 
 ---
 

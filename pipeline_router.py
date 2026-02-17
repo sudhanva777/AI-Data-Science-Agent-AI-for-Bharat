@@ -42,6 +42,19 @@ def run_pipeline(
     Returns:
         Dictionary with execution results and metadata
     """
+    import os
+
+    # HARD GUARD — NEVER REMOVE
+    if not data_path or str(data_path).strip() == "":
+        raise ValueError(
+            "Pipeline blocked: dataset_path is empty. Upload dataset first."
+        )
+
+    if not os.path.exists(data_path):
+        raise FileNotFoundError(
+            f"Pipeline blocked: dataset not found -> {data_path}"
+        )
+
     start_time = time.time()
 
     if output_dir is None:
